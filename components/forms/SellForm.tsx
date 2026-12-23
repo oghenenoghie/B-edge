@@ -4,8 +4,8 @@ import { useState, type FormEvent } from "react";
 import type { Medium, Movement } from "@/types";
 
 type Status = "idle" | "submitting" | "success" | "error";
-const inputClass = "mt-2 w-full border border-ink/15 bg-white px-3 py-3 font-body text-sm text-ink placeholder:text-ink/35 focus:border-gilt focus:outline-none focus:ring-1 focus:ring-gilt";
-const labelClass = "font-body text-[0.65rem] uppercase tracking-[0.16em] text-ink/55";
+const inputClass = "mt-2 w-full border border-ink/15 bg-white px-3 py-3 font-body text-sm text-ink placeholder:text-ink/75 focus:border-gilt focus:outline-none focus:ring-1 focus:ring-gilt";
+const labelClass = "font-body text-sm text-ink/75";
 
 export function SellForm({ movements, mediums }: { movements: Movement[]; mediums: Medium[] }) {
   const [status, setStatus] = useState<Status>("idle");
@@ -51,7 +51,7 @@ export function SellForm({ movements, mediums }: { movements: Movement[]; medium
     return (
       <div role="status" className="mt-8 border-t border-ink/15 pt-8">
         <p className="font-display text-2xl italic text-ink">Thank you for sharing your work.</p>
-        <p className="mt-3 max-w-lg font-body text-sm leading-7 text-ink/60">Your submission has been received. Our team will review the details and contact you by email about the next steps, including artwork photographs.</p>
+        <p className="mt-3 max-w-lg font-body text-sm leading-7 text-ink/75">Your submission has been received. Our team will review the details and contact you by email about the next steps, including artwork photographs.</p>
       </div>
     );
   }
@@ -112,14 +112,14 @@ export function SellForm({ movements, mediums }: { movements: Movement[]; medium
       </div>
 
       <div className="border border-ink/10 bg-white p-4">
-        <p className="font-body text-[0.65rem] uppercase tracking-[0.16em] text-ink/55">Artwork photographs</p>
-        <p className="mt-2 font-body text-sm leading-6 text-ink/60">
+        <p className="font-body text-sm text-ink/75">Artwork photographs</p>
+        <p className="mt-2 font-body text-sm leading-6 text-ink/75">
           Photograph upload is not yet available in this form. After reviewing your submission, our team will contact you by email to request images of the work.
         </p>
       </div>
 
       {status === "error" && <p role="alert" className="font-body text-sm text-red-700">{errorMessage}</p>}
-      <button type="submit" disabled={status === "submitting"} className="inline-flex min-h-12 w-fit items-center bg-ink px-6 py-3 font-body text-[0.68rem] uppercase tracking-[0.16em] text-gesso transition-colors hover:bg-gilt hover:text-ink disabled:opacity-50">
+      <button type="submit" disabled={status === "submitting"} className="inline-flex min-h-12 w-fit items-center bg-verdigris px-6 py-3 font-body text-sm text-gesso transition-colors hover:bg-gilt hover:text-ink disabled:opacity-50">
         {status === "submitting" ? "Sending…" : "Submit for consideration"}
       </button>
     </form>

@@ -37,12 +37,12 @@ export default async function GalleryPage({
     <main className="min-h-screen bg-gesso text-ink">
       <div className="mx-auto max-w-7xl px-6 py-14 sm:py-20 md:px-10">
         <PageIntro
-          eyebrow="01 / The collection"
+
           title="The gallery."
           description="Original paintings, sculpture and bronze, selected for their craft, character and point of view. Explore the collection by movement or availability."
           aside={
-            <Link href="/sell" className="inline-flex min-h-11 items-center border-b border-ink/35 pb-2 font-body text-label uppercase tracking-[0.16em] text-ink hover:border-gilt">
-              Submit a work <span aria-hidden className="ml-3 text-lg">↗</span>
+            <Link href="/sell" className="inline-flex min-h-11 items-center border-b border-ink/35 pb-2 font-body text-sm text-ink hover:border-gilt">
+              Submit a work
             </Link>
           }
         />
@@ -50,8 +50,8 @@ export default async function GalleryPage({
         <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-14">
           <aside className="lg:sticky lg:top-28 lg:self-start">
             <div className="mb-4 flex items-center justify-between">
-              <p className="font-body text-[0.65rem] uppercase tracking-[0.16em] text-ink/45">Refine selection</p>
-              {hasFilters && <Link href="/gallery" className="font-body text-xs text-ink/60 underline decoration-ink/25 underline-offset-4 hover:text-ink">Clear all</Link>}
+              <p className="font-body text-sm text-ink/75">Refine selection</p>
+              {hasFilters && <Link href="/gallery" className="font-body text-xs text-ink/75 underline decoration-ink/25 underline-offset-4 hover:text-ink">Clear all</Link>}
             </div>
             <Suspense fallback={null}>
               <FacetRail movements={movements.filter((movement) => movement.artworkCount > 0)} />
@@ -62,7 +62,7 @@ export default async function GalleryPage({
             <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-ink/15 pb-4">
               <div>
                 <p className="font-display text-2xl italic text-ink">{artworks.length} {artworks.length === 1 ? "work" : "works"}</p>
-                {hasFilters && <p className="mt-1 font-body text-xs text-ink/50">{[movementName, searchParams.status && searchParams.status.charAt(0).toUpperCase() + searchParams.status.slice(1)].filter(Boolean).join(" · ")}</p>}
+                {hasFilters && <p className="mt-1 font-body text-xs text-ink/75">{[movementName, searchParams.status && searchParams.status.charAt(0).toUpperCase() + searchParams.status.slice(1)].filter(Boolean).join(" · ")}</p>}
               </div>
               <Suspense fallback={null}>
                 <SortSelect />
@@ -72,7 +72,7 @@ export default async function GalleryPage({
             {artworks.length === 0 ? (
               <EmptyState
                 heading="No works match this selection"
-                action={<Link href="/gallery" className="mt-2 inline-flex min-h-11 items-center bg-ink px-5 font-body text-label uppercase tracking-[0.15em] text-gesso hover:bg-gilt hover:text-ink">Clear filters</Link>}
+                action={<Link href="/gallery" className="mt-2 inline-flex min-h-11 items-center bg-verdigris px-5 font-body text-sm text-gesso hover:bg-gilt hover:text-ink">Clear filters</Link>}
               >
                 Try another movement or availability, or clear the filters to return to the full collection.
               </EmptyState>

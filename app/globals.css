@@ -3,8 +3,16 @@
 @tailwind utilities;
 
 :root {
-  --background: theme(colors.ink);
-  --foreground: theme(colors.gesso);
+  /* Admin tokens. The public site overrides these in edge.css. */
+  --ink: 11 10 8;
+  --gesso: 244 241 234;
+  --ash: 168 163 154;
+  --gilt: 176 141 87;
+  --line: rgba(244, 241, 234, 0.12);
+  --font-display: var(--font-playfair);
+  --font-body: var(--font-inter);
+  --background: rgb(var(--ink));
+  --foreground: rgb(var(--gesso));
 }
 
 html,

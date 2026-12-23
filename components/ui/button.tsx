@@ -3,12 +3,12 @@ import type { ComponentPropsWithoutRef } from "react";
 import { cn } from "@/lib/utils";
 
 const BASE =
-  "inline-flex w-fit items-center justify-center gap-2 font-body text-label uppercase tracking-[0.18em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt focus-visible:ring-offset-2 focus-visible:ring-offset-ink disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex w-fit items-center justify-center gap-2 font-body text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt focus-visible:ring-offset-2 focus-visible:ring-offset-gesso disabled:cursor-not-allowed disabled:opacity-60";
 
 const VARIANTS = {
-  primary: "border border-gilt px-6 py-2.5 text-gesso hover:bg-gilt hover:text-ink disabled:border-line disabled:text-ash disabled:hover:bg-transparent",
-  ghost: "text-ash hover:text-gesso",
-  quiet: "border border-line px-4 py-2 text-gesso hover:border-gilt",
+  primary: "border border-verdigris bg-verdigris px-6 py-3 text-chalk hover:border-ink hover:bg-ink disabled:border-line disabled:text-ash disabled:hover:bg-transparent",
+  ghost: "text-ash hover:text-ink",
+  quiet: "border border-ink px-5 py-3 text-ink hover:bg-ink hover:text-gesso",
 } as const;
 
 export type ButtonVariant = keyof typeof VARIANTS;

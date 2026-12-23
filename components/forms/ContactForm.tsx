@@ -3,8 +3,8 @@
 import { useState, type FormEvent } from "react";
 
 type Status = "idle" | "submitting" | "success" | "error";
-const inputClass = "mt-2 w-full border border-ink/15 bg-white px-3 py-3 font-body text-sm text-ink placeholder:text-ink/35 focus:border-gilt focus:outline-none focus:ring-1 focus:ring-gilt";
-const labelClass = "font-body text-[0.65rem] uppercase tracking-[0.16em] text-ink/55";
+const inputClass = "mt-2 w-full border border-ink/15 bg-white px-3 py-3 font-body text-sm text-ink placeholder:text-ink/75 focus:border-gilt focus:outline-none focus:ring-1 focus:ring-gilt";
+const labelClass = "font-body text-sm text-ink/75";
 
 export function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
@@ -43,7 +43,7 @@ export function ContactForm() {
 
   if (status === "success") {
     return (
-      <p role="status" className="mt-8 max-w-lg border-t border-ink/15 pt-7 font-body text-base leading-7 text-ink/65">
+      <p role="status" className="mt-8 max-w-lg border-t border-ink/15 pt-7 font-body text-base leading-7 text-ink/75">
         Thank you. Your message has been received and we will be in touch by email.
       </p>
     );
@@ -66,7 +66,7 @@ export function ContactForm() {
         <textarea id="message" name="message" rows={5} required className={inputClass} />
       </div>
       {status === "error" && <p role="alert" className="font-body text-sm text-red-700">{errorMessage}</p>}
-      <button type="submit" disabled={status === "submitting"} className="inline-flex min-h-12 w-fit items-center bg-ink px-6 py-3 font-body text-[0.68rem] uppercase tracking-[0.16em] text-gesso transition-colors hover:bg-gilt hover:text-ink disabled:opacity-50">
+      <button type="submit" disabled={status === "submitting"} className="inline-flex min-h-12 w-fit items-center bg-verdigris px-6 py-3 font-body text-sm text-gesso transition-colors hover:bg-gilt hover:text-ink disabled:opacity-50">
         {status === "submitting" ? "Sending…" : "Send message"}
       </button>
     </form>

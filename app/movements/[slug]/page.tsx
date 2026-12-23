@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ArtworkCard } from "@/components/art/ArtworkCard";
-import { MovementHero } from "@/components/art/MovementHero";
-import { EmptyState } from "@/components/common/EmptyState";
-import { Reveal } from "@/components/motion/Reveal";
-import { StaggerGroup, StaggerItem } from "@/components/motion/Stagger";
-import { getMovement, listArtworks } from "@/lib/data";
+import { Elevation, isSized } from "@/components/edge/Elevation";
+import { RoomTitle } from "@/components/edge/RoomTitle";
+import { getMovement, listArtworks, listMovementsWithCounts } from "@/lib/data";
+import { hangAll } from "@/lib/hang";
+import { inkHex, wallFor } from "@/lib/walls";
 
 export const dynamic = "force-dynamic";
 
@@ -21,58 +21,62 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
+const WALL_LIMIT = 10;
+
 export default async function MovementPage({ params }: { params: { slug: string } }) {
   const movement = await getMovement(params.slug);
   if (!movement) notFound();
 
-  const artworks = await listArtworks({ movement: movement.slug });
-  const firstWithImage = artworks.find((artwork) => artwork.images.length > 0);
-  const primary = firstWithImage?.images.find((image) => image.isPrimary) ?? firstWithImage?.images[0];
-  const heroImage = movement.heroImage ?? primary?.path;
+  const [artworks, movements] = await Promise.all([
+    listArtworks({ movement: movement.slug }),
+    listMovementsWithCounts(),
+  ]);
+  const wall = wallFor(movement.slug);
+  const onWall = hangAll(artworks).filter(isSized).slice(0, WALL_LIMIT);
+  const hungSlugs = new Set(onWall.map((work) => work.slug));
+  const rest = artworks.filter((artwork) => !hungSlugs.has(artwork.slug));
+  const elsewhere = movements.find((other) => other.id !== movement.id && other.artworkCount > 0);
 
   return (
-    <main className="min-h-screen bg-gesso text-ink">
-      <div className="mx-auto max-w-7xl px-6 py-14 sm:py-20 md:px-10">
-        <Reveal>
-          <div className="mb-8 flex items-center gap-3 font-body text-[0.65rem] uppercase tracking-[0.16em] text-ink/45">
-            <Link href="/movements" className="hover:text-ink">Movements</Link>
-            <span aria-hidden className="text-gilt">/</span>
-            <span>{movement.era}</span>
+    <main className="be" data-wall={wall.ink} style={{ backgroundColor: wall.colour, color: inkHex(wall.ink) }}>
+      <section className="room">
+        <RoomTitle>{movement.name}</RoomTitle>
+        <div>
+          <p className="room-era">{movement.era}</p>
+          <div>
+            <p className="room-essay">{movement.blurb || movement.summary}</p>
+            {movement.blurb && movement.summary !== movement.blurb && <p className="room-extra">{movement.summary}</p>}
           </div>
-          {heroImage ? <MovementHero path={heroImage} alt={movement.name + " — " + movement.summary} /> : null}
-        </Reveal>
-
-        <div className="grid gap-8 border-b border-ink/15 pb-10 md:grid-cols-[1fr_0.7fr] md:items-end md:gap-16">
-          <Reveal>
-            <p className="font-body text-label uppercase tracking-[0.18em] text-ink/45">{movement.era} / Movement {String(movement.sort).padStart(2, "0")}</p>
-            <h1 className="mt-4 font-display text-[clamp(2.8rem,6vw,5.3rem)] font-medium leading-[1.02] tracking-[-0.035em] text-ink">{movement.name}</h1>
-          </Reveal>
-          <Reveal>
-            <p className="font-display text-xl italic leading-relaxed text-ink/75">{movement.blurb}</p>
-            <p className="mt-4 font-body text-sm leading-7 text-ink/55">{movement.summary}</p>
-          </Reveal>
         </div>
+      </section>
 
-        <section className="mt-12">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="font-body text-label uppercase tracking-[0.16em] text-ink/45">In the collection</p>
-              <h2 className="mt-3 font-display text-3xl italic text-ink">Works in {movement.name}</h2>
-            </div>
-            <span className="font-body text-sm text-ink/50">{artworks.length} {artworks.length === 1 ? "work" : "works"}</span>
-          </div>
+      {onWall.length > 0 && (
+        <section className="band on-wall">
+          <Elevation works={onWall} />
+        </section>
+      )}
 
-          {artworks.length === 0 ? (
-            <EmptyState heading="The collection is still growing">No works have been catalogued under {movement.name} yet. Explore another movement or return as new pieces are added.</EmptyState>
-          ) : (
-            <StaggerGroup className="mt-9 grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-              {artworks.map((artwork) => (
-                <StaggerItem key={artwork.id}><ArtworkCard artwork={artwork} /></StaggerItem>
-              ))}
-            </StaggerGroup>
+      {artworks.length === 0 && (
+        <section className="room-empty">
+          <h2>Nothing hanging here yet</h2>
+          {elsewhere && (
+            <Link href={`/movements/${elsewhere.slug}`} className="text-link">
+              Go to {elsewhere.name}
+            </Link>
           )}
         </section>
-      </div>
+      )}
+
+      {rest.length > 0 && (
+        <section className="grid-rest">
+          <h2>{onWall.length > 0 ? `More in ${movement.name}` : `Works in ${movement.name}`}</h2>
+          <div className="mt-9 grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {rest.map((artwork) => (
+              <ArtworkCard key={artwork.id} artwork={artwork} />
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }

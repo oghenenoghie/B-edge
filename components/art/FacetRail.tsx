@@ -45,8 +45,8 @@ export function FacetRail({
                       checked={activeMovement === movement.slug}
                       onCheckedChange={() => toggleParam("movement", movement.slug)}
                     />
-                    <span className="flex-1 font-body text-sm text-ink/70">{movement.name}</span>
-                    <span className="font-body text-xs tabular-nums text-ink/40">{movement.artworkCount}</span>
+                    <span className="flex-1 font-body text-sm text-ink/75">{movement.name}</span>
+                    <span className="font-body text-xs tabular-nums text-ink/75">{movement.artworkCount}</span>
                   </label>
                 </li>
               ))}
@@ -65,7 +65,7 @@ export function FacetRail({
                       checked={activeStatus === status.value}
                       onCheckedChange={() => toggleParam("status", status.value)}
                     />
-                    <span className="font-body text-sm text-ink/70">{status.label}</span>
+                    <span className="font-body text-sm text-ink/75">{status.label}</span>
                   </label>
                 </li>
               ))}

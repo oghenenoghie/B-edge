@@ -1,97 +1,80 @@
+import Image from "next/image";
 import Link from "next/link";
-import { HeroSection } from "@/components/home/HeroSection";
-import { SelectedWorks } from "@/components/home/SelectedWorks";
-import { ArtistsTeaser } from "@/components/home/ArtistsTeaser";
-import { SellCallout } from "@/components/home/SellCallout";
-import { MovementsTeaser } from "@/components/common/MovementsTeaser";
-import { listArtworks, listMovementsWithCounts, getSellCalloutImage } from "@/lib/data";
+import { EdgeRow } from "@/components/edge/EdgeRow";
+import { Elevation, isSized } from "@/components/edge/Elevation";
+import { MovementRows } from "@/components/edge/MovementRows";
+import { getSellCalloutImage, listArtworks, listMovementsWithCounts } from "@/lib/data";
+import { hangAll } from "@/lib/hang";
+import { movementRows } from "@/lib/movement-rows";
 
 export const dynamic = "force-dynamic";
 
+const RACK_SIZE = 11;
+const WALL_SIZE = 5;
+
 export default async function Home() {
-  const [artworks, movements, configuredSellImage] = await Promise.all([
+  const [artworks, movements, sellImage] = await Promise.all([
     listArtworks({ sort: "newest" }),
     listMovementsWithCounts(),
     getSellCalloutImage(),
   ]);
 
-  const withImages = artworks.filter((work) => work.images.length > 0);
-  const featured = withImages.filter((work) => work.featured);
   const statusOrder = { available: 0, reserved: 1, sold: 2 } as const;
-  const heroWorks = (featured.length > 0 ? featured : withImages)
-    .slice()
-    .sort((a, b) => statusOrder[a.status] - statusOrder[b.status])
-    .slice(0, 5);
-  const heroWork = heroWorks[0] ?? artworks[0];
-  const heroIds = new Set(heroWorks.map((work) => work.id));
-
-  const populatedMovements = movements.filter((movement) => movement.artworkCount > 0);
-
-  const artistMap = new Map<
-    string,
-    { artist: (typeof artworks)[number]["artist"]; artworkCount: number; artwork: (typeof artworks)[number] }
-  >();
-
-  for (const artwork of artworks) {
-    const current = artistMap.get(artwork.artist.id);
-    if (current) {
-      current.artworkCount += 1;
-    } else {
-      artistMap.set(artwork.artist.id, {
-        artist: artwork.artist,
-        artworkCount: 1,
-        artwork,
-      });
-    }
-  }
-
-  const artists = Array.from(artistMap.values())
-    .sort((a, b) => b.artworkCount - a.artworkCount)
-    .slice(0, 3);
-
-  const fallbackArtworkImage =
-    heroWork?.images.find((image) => image.isPrimary) ?? heroWork?.images[0];
-
-  const sellImage =
-    configuredSellImage ??
-    (fallbackArtworkImage
-      ? {
-          path: fallbackArtworkImage.path,
-          alt: fallbackArtworkImage.alt,
-          width: fallbackArtworkImage.width,
-          height: fallbackArtworkImage.height,
-        }
-      : undefined);
+  const ranked = [...artworks].sort(
+    (a, b) => Number(b.featured) - Number(a.featured) || statusOrder[a.status] - statusOrder[b.status],
+  );
+  const hung = hangAll(ranked);
+  const rack = hung.slice(0, RACK_SIZE);
+  // The rack opens on its third canvas, so the lead work goes there.
+  if (rack.length > 3) rack.splice(2, 0, ...rack.splice(0, 1));
+  const lead = rack.length > 3 ? rack[2] : rack[0];
+  const wall = hung.filter(isSized).slice(0, WALL_SIZE);
+  const heading = <h1>Turn it to face you.</h1>;
 
   return (
-    <main className="bg-gesso text-ink">
-      <HeroSection works={heroWorks} />
-      <SelectedWorks works={artworks} heroIds={heroIds} />
-      <MovementsTeaser movements={populatedMovements} artworks={artworks} />
-      <ArtistsTeaser artists={artists} />
-      <SellCallout image={sellImage} />
+    <main className="be">
+      {rack.length > 0 ? (
+        <EdgeRow works={rack} initialSlug={lead.slug} hero heading={heading} />
+      ) : (
+        <section className="room">
+          {heading}
+          <Link href="/sell" className="text-link">
+            Submit the first work
+          </Link>
+        </section>
+      )}
 
-      <section className="border-t border-ink/10 bg-gesso px-6 py-16 sm:py-20">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 md:flex-row md:items-end">
-          <div className="max-w-2xl">
-            <p className="font-body text-label uppercase tracking-[0.18em] text-ink/50">
-              The collection continues
-            </p>
-            <h2 className="mt-4 font-display text-display-lg font-medium text-ink">
-              Every work has a story.
-            </h2>
-            <p className="mt-4 max-w-xl font-body text-base leading-7 text-ink/65">
-              Revisit sold and past works in the archive, with their details preserved alongside
-              the artists and movements that shaped them.
+      {wall.length > 0 && (
+        <section className="band">
+          <div className="band-head">
+            <h2>On the wall</h2>
+            <p>
+              Every work at its true size, next to a person 165 cm tall.{" "}
+              <Link href="/gallery" className="text-link inline">
+                See the whole gallery
+              </Link>
             </p>
           </div>
-          <Link
-            href="/archive"
-            className="inline-flex min-h-12 items-center border-b border-ink/40 pb-2 font-body text-label uppercase tracking-[0.16em] text-ink transition-colors hover:border-gilt hover:text-ink/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt focus-visible:ring-offset-4 focus-visible:ring-offset-gesso"
-          >
-            Explore the archive <span aria-hidden className="ml-3 text-lg">↗</span>
-          </Link>
+          <Elevation works={wall} />
+        </section>
+      )}
+
+      <section className="band band-walls">
+        <div className="band-head">
+          <h2>Movements</h2>
+          <p>Each one hangs on its own colour.</p>
         </div>
+        <MovementRows movements={movementRows(movements, artworks)} />
+      </section>
+
+      <section className="sell">
+        <h2>Your work belongs on a wall.</h2>
+        {sellImage && (
+          <Image src={sellImage.path} alt={sellImage.alt} width={sellImage.width} height={sellImage.height} className="sell-image" />
+        )}
+        <Link href="/sell" className="button">
+          Submit a work
+        </Link>
       </section>
     </main>
   );

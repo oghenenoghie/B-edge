@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
  * matchMedia synchronously during the client's first render and so
  * mismatches the server-rendered HTML whenever the OS has reduced motion
  * on. This always agrees with the server on first paint (false), then
- * settles to the real value on mount — safe because Reveal/ExhibitionScroll
+ * settles to the real value on mount — safe because Reveal
  * only animate on scroll/scroll-progress, never on that first paint.
  */
 export function useReducedMotion(): boolean {

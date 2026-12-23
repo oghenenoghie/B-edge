@@ -67,125 +67,45 @@ capability check. If it can't load, the static hero image is the fallback.
 
 ---
 
-## Design system — "Gallery"
+## Design system — "The edge" (public site)
 
-Subject world: a spotlit contemporary museum after hours — warm near-black walls,
-raked light on canvas, gilt frame edges, hand-set wall placards, faint film grain.
-Feel: **hushed, cinematic, editorial.** Typographic character follows the elegant
-art-portfolio lineage (Red Art and similar gallery themes): a high-contrast display
-serif over a quiet sans, with metadata set like a placard.
+In a gallery store, paintings stand in racks and you see only their edges until you pull one out.
+Visitors meet work by the edge first; then it turns to face them and the wall is repainted to that
+work's movement colour. **This is the one bold device. Everything around it stays quiet.**
 
-House rules (hard constraints — carried from your other projects):
-**borders only — no box-shadows, no gradients, no glassmorphism.** Depth comes from
-*light on the artwork* (in the 3D/hero layer), never from drop-shadowed UI cards.
+**Scope.** `components/common/SiteTheme.tsx` puts `.site` on every public route and `app/edge.css`
+is scoped to it. `/admin/*` keeps the original ink/gesso/gilt tokens with Playfair + Inter (`:root`
+in `app/globals.css`). `ink`, `gesso`, `ash`, `gilt` and `line` are CSS variables, so the same
+utility classes resolve correctly in both.
 
-### Palette (Tailwind tokens)
+**House rules:** flat paint only. No shadows, gradients, glass, grain or rounded corners. Sentence
+case everywhere: no all-caps, no letter-spaced labels, no small label above a heading, no arrows as
+decoration. Never crop a work outside thumbnails.
 
 | Token | Value | Role |
 |---|---|---|
-| `ink` | `#0B0A08` | Gallery wall — page background, dark sections |
-| `gesso` | `#F4F1EA` | Primary text on `ink`; also the "white-cube" surface colour |
-| `ash` | `#A8A39A` | Secondary text, captions, placard metadata |
-| `gilt` | `#B08D57` | Frame-gold accent — hairline rules, active state, key CTA. **Used sparingly.** |
-| `line` | `rgba(244,241,234,0.12)` | Hairline borders on dark |
+| plaster (`gesso`) | `#E8EBEA` | Reading surface |
+| graphite (`ink`) | `#1B2226` | Text on plaster |
+| chalk | `#F7F9F8` | Text on dark walls |
+| verdigris | `#17443D` | House wall, primary buttons |
+| brass (`gilt`) | `#C9A24B` | Focus rings and hover only |
 
-Colour otherwise comes **only** from the artwork photography and functional status
-chips (available / reserved / sold). Deliberately not the AI-default cream+terracotta.
+Movement wall colours and their text ink live in `lib/walls.ts`, keyed by movement slug; unknown
+slugs fall back to verdigris. Keep contrast at 4.5:1 or better when adding one. A page that opens
+on a painted wall sets `data-wall="chalk|graphite"` so the header floats over it in the right ink.
 
-**White-cube inversion** (for classes/reading sections that want a bright wall): swap
-`bg-ink text-gesso` → `bg-gesso text-ink`, borders → `rgba(11,10,8,0.12)`. Same tokens,
-inverted roles — keep both modes token-driven, never one-off hexes.
+**Type.** Archivo (variable width axis) for display and UI: movement and artist names sit narrow,
+then open to full width. Newsreader for reading text, and in italic for artwork titles.
 
-### Typography (via `next/font/google`)
+**Components** (`components/edge/`)
+- `EdgeRow` — the turning rack: home hero, "Next in the rack", artist works. Geometry in `lib/edge.ts`.
+- `Elevation` — a wall drawn to scale beside a 165 cm person. Needs `cm`, parsed from the free-text
+  `dimensions` by `lib/hang.ts`. Works with no readable size fall back to the `ArtworkCard` grid.
+- `MovementRows`, `RoomTitle`, `LookCloser`, `EnquirySheet` (posts to `/api/enquiry`).
+- Server pages map `Artwork` to `HungWork` with `hangAll()` before passing data to these.
 
-| Role | Typeface | Weights | Used for |
-|---|---|---|---|
-| **Display** | Playfair Display | 500, 700, 800 (+ italic) | Hero, artwork titles, movement titles |
-| **Body / UI** | Inter | 400, 500, 600 | Paragraphs, nav, buttons, filters |
-| **Quiet display** (optional) | Cormorant Garamond | 300, 400 | Oversized, low-weight hero lines when a lighter touch is wanted |
-
-Museum-placard metadata is **not** a separate font — it's letter-spaced uppercase
-Inter for the labels and Playfair *italic* for the title line. That contrast (tracked
-sans caps ↔ high-contrast serif italic) is the signature. Never set fine-art metadata
-in a monospace — it reads techy, not curated.
-
-```ts
-// lib/fonts.ts
-import { Playfair_Display, Inter, Cormorant_Garamond } from "next/font/google";
-export const playfair  = Playfair_Display({ subsets: ["latin"], variable: "--font-display", weight: ["500","700","800"], style: ["normal","italic"], display: "swap" });
-export const inter     = Inter({ subsets: ["latin"], variable: "--font-body", weight: ["400","500","600"], display: "swap" });
-export const cormorant = Cormorant_Garamond({ subsets: ["latin"], variable: "--font-quiet", weight: ["300","400"], display: "swap" });
-```
-
-### Type scale
-
-```
-display-xl  clamp(3rem, 8vw, 7rem)      Playfair 500   hero / featured artwork title (large, quiet)
-display-lg  clamp(2rem, 5vw, 4rem)      Playfair 700   section + movement titles
-h2          clamp(1.5rem, 3vw, 2.25rem) Playfair 600
-h3          1.25rem                      Inter 600
-lede        1.25rem / 1.7               Inter 400      intro paragraphs, movement summaries
-body        1.0625rem / 1.7            Inter 400
-label       0.75rem uppercase 0.18em   Inter 500      eyebrows, nav, placard field labels
-placard     0.875rem                    Inter 400 + Playfair italic   museum label (see pattern)
-```
-
-### The museum label (signature typographic pattern)
-
-Everywhere a work appears — card, detail, exhibition, archive — its metadata is set
-identically, like a placard beside the canvas:
-
-```
-ARTIST NAME                     ← label: Inter 500, uppercase, tracked, ash
-Artwork Title, 2024             ← Playfair italic, gesso
-Oil on canvas                   ← body-sm, ash
-120 × 90 cm                     ← body-sm, ash, tabular-nums
-₦ 850,000   ·   On request      ← Inter 500; POA when price is null
-```
-
-Build it once as `<Placard work={…} />` and reuse it. `tabular-nums` on dimensions and price.
-
-### Structure, motion, signature
-
-- **Generous negative space.** Art needs a matte. Wide margins; one focal work per viewport in hero/exhibition contexts.
-- **Hairline rules** (`gilt` at low opacity) separate sections and frame placards like a drawing sheet. No filled dividers.
-- **Film grain:** a single fixed overlay at ~3–4% opacity, `mix-blend-mode: screen`, `pointer-events: none`. Extremely subtle — it should be felt, not seen. Ship it off `prefers-reduced-motion`? No — grain is static, keep it; it's transforms that get cut.
-- **Custom cursor (desktop only):** a small dot with slight lag via `requestAnimationFrame` (never React state at 60fps); shifts to an "EXPLORE" state over artwork. Disabled on touch and under reduced-motion.
-- **Signature moment:** the home page is a **scroll-driven cinematic exhibition** — each major work enters, holds under raked light, and hands off to the next as you scroll. Optionally the featured hero is a real 3D framed canvas (R3F) with a slow spotlight; everything else is Motion/GSAP over flat `next/image`.
-
-### Motion hierarchy (use the lightest tool that works)
-
-| Level | Tool | For |
-|---|---|---|
-| 1 | CSS / Tailwind | hover, buttons, menus, focus, small state |
-| 2 | Motion (Framer) | page transitions, text + section reveals, cards, modals, gallery hover |
-| 3 | GSAP + ScrollTrigger | pinned sections, horizontal exhibition, scroll-driven camera/light |
-| 4 | Three.js / R3F + Drei | framed-painting scene, spotlight, one hero moment (lazy, optional) |
-| 5 | WebGL shader | signature artwork→artwork dissolve transition only |
-
-Reveal defaults: `opacity 0→1`, `y 24px→0`, `duration 0.6–0.9s`, cinematic `easeOut`,
-`viewport once, amount 0.15`. Slower and calmer than a SaaS site — but never so slow it
-feels broken. **Every animation respects `useReducedMotion()`**: fades stay, distances
-collapse to 0, 3D falls back to the static image, pinned scroll releases.
-
-```tsx
-// components/motion/Reveal.tsx
-"use client";
-import { motion, useReducedMotion } from "motion/react";
-export function Reveal({ children }: { children: React.ReactNode }) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: reduce ? 0 : 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-```
+**Motion.** Only one unprompted movement: the first canvas turning on load. Everything else answers
+the visitor. Under `prefers-reduced-motion` canvases swap without rotating.
 
 ---
 
@@ -246,31 +166,6 @@ The site lives or dies on image quality. Fine art must render crisp, colour-true
 - **Colour fidelity:** never JPEG-crush originals; keep quality high on detail/zoom views — collectors judge on colour and surface. Preserve aspect ratio; no forced crops on the detail page (crops are fine for grid thumbs).
 - **Zoom:** pinch/scroll zoom on the detail page (`react-medium-image-zoom` or a lightbox) so buyers can inspect brushwork — not yet built.
 - **Trade-off, deliberate:** storing bytes in Postgres means every image byte is served from this app's single Neon region rather than a CDN edge, and the database grows with every upload. Chosen over Vercel Blob specifically to keep the whole stack on one connection string — no second service with its own token/env-var to misconfigure. Move to Cloudinary/imgproxy/S3 behind the same "store a path, serve via a route" convention if this ever becomes a bottleneck.
-
----
-
-## Cinematic exhibition (the signature experience)
-
-The home page is a scroll-driven walk past featured works, not a stack of cards.
-
-- **Lenis** drives smooth scroll globally; **GSAP ScrollTrigger** pins each featured work while its placard reveals and the light shifts, then releases into the next.
-- Structure the hero as: black → grain → light rises → featured artwork resolves (`opacity 0→1`, `scale 1.06→1`, `blur 12px→0`) → title fades in → placard appears. Subtle mouse parallax on the artwork only.
-- **Optional 3D:** the single featured work can be a real framed canvas in R3F (thickness, frame, slow spotlight, faint camera drift). Lazy-load, `ssr:false`, reduced-motion and capability gated; static `next/image` is the guaranteed fallback.
-- **Signature transition (level 5):** artwork→artwork handoff uses a WebGL displacement/dissolve shader ("paint dissolve") — reserved for this one place. Everywhere else, a plain cross-fade.
-
-```tsx
-// components/exhibition/FeaturedCanvas.tsx — lazy, optional 3D hero
-"use client";
-import dynamic from "next/dynamic";
-import { useReducedMotion } from "motion/react";
-const Scene = dynamic(() => import("./PaintingScene"), { ssr: false });
-export function FeaturedCanvas({ work }: { work: Artwork }) {
-  const reduce = useReducedMotion();
-  const canWebGL = typeof window !== "undefined" && !!document.createElement("canvas").getContext("webgl");
-  if (reduce || !canWebGL) return <StaticHero work={work} />; // guaranteed fallback
-  return <Scene work={work} />;
-}
-```
 
 ---
 
@@ -335,7 +230,7 @@ types/                 index.ts (Artwork, Artist, Movement, Exhibition, Enquiry�
 - `cn()` (clsx + tailwind-merge) for all className merges; no inline styles except Motion `style`.
 - Money through `lib/money.ts` (parse, add, format by currency exponent) — never raw arithmetic on prices in components.
 - Every data route gets `loading.tsx`; every route group gets `error.tsx` (rendering shared `components/common/RouteError.tsx` with a route-specific message — never re-inline the markup).
-- Every CTA is `Button`/`LinkButton` from `components/ui/button.tsx` (or `buttonClass()` for a non-`<button>`/`<Link>` element like a `mailto:` anchor) — never inline the border-gilt hover classes again. Every form field uses `lib/utils.ts`'s `fieldClass`/`fieldLabelClass`.
+- CTAs on edge pages (`main.be`) use the `.button` class; elsewhere use `Button`/`LinkButton` from `components/ui/button.tsx`. Every form field uses `lib/utils.ts`'s `fieldClass`/`fieldLabelClass`.
 - Every page header (h1 + lede) wraps in `<Reveal>`; every card grid or list wraps in `<StaggerGroup>`/`<StaggerItem>` (`components/motion/Stagger.tsx`) so results reveal in a gentle stagger, not a hard pop-in.
 - Every "no results" case renders `components/common/EmptyState.tsx` (heading + explanation + optional action) — never a bare line of text.
 - `generateMetadata()` on every public page; per-artwork OG images + sitemap for SEO. Art is shared on social — OG images matter.

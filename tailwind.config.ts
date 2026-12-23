@@ -9,11 +9,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#0B0A08",
-        gesso: "#F4F1EA",
-        ash: "#A8A39A",
-        gilt: "#B08D57",
-        line: "rgba(244,241,234,0.12)",
+        ink: "rgb(var(--ink) / <alpha-value>)",
+        gesso: "rgb(var(--gesso) / <alpha-value>)",
+        ash: "rgb(var(--ash) / <alpha-value>)",
+        gilt: "rgb(var(--gilt) / <alpha-value>)",
+        line: "var(--line)",
+        verdigris: "#17443D",
+        chalk: "#F7F9F8",
       },
       fontFamily: {
         display: ["var(--font-display)"],

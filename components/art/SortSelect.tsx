@@ -17,7 +17,7 @@ export function SortSelect() {
 
   return (
     <label className="flex items-center gap-3">
-      <span className="font-body text-[0.65rem] uppercase tracking-[0.16em] text-ink/45">Sort by</span>
+      <span className="font-body text-sm text-ink/75">Sort by</span>
       <select
         value={active}
         onChange={(event) => {
