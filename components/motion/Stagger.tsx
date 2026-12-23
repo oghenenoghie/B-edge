@@ -41,7 +41,7 @@ export function StaggerGroup({
 
   const MotionTag = GROUP_TAGS[as];
   return (
-    <MotionTag className={className} variants={container} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }}>
+    <MotionTag className={className} variants={container} initial="hidden" whileInView="show" viewport={{ once: true, amount: "some" }}>
       {children}
     </MotionTag>
   );
