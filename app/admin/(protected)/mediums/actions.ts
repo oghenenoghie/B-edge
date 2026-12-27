@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 import { slugify } from "@/lib/utils";
 
@@ -12,6 +13,7 @@ function buildMediumPayload(formData: FormData) {
 }
 
 export async function createMedium(formData: FormData) {
+  await requireAdmin();
   const p = buildMediumPayload(formData);
   await sql`insert into mediums (name, slug) values (${p.name}, ${p.slug})`;
 
@@ -20,6 +22,7 @@ export async function createMedium(formData: FormData) {
 }
 
 export async function updateMedium(id: string, formData: FormData) {
+  await requireAdmin();
   const p = buildMediumPayload(formData);
   await sql`update mediums set name = ${p.name}, slug = ${p.slug} where id = ${id}`;
 
@@ -28,6 +31,7 @@ export async function updateMedium(id: string, formData: FormData) {
 }
 
 export async function deleteMedium(id: string) {
+  await requireAdmin();
   await sql`delete from mediums where id = ${id}`;
 
   revalidatePath("/admin/mediums");

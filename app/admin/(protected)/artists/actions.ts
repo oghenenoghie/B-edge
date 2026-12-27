@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 import { slugify } from "@/lib/utils";
 import type { Artist } from "@/types";
@@ -22,6 +23,7 @@ function buildArtistPayload(formData: FormData) {
 }
 
 export async function createArtist(formData: FormData) {
+  await requireAdmin();
   const p = buildArtistPayload(formData);
   await sql`
     insert into artists (name, slug, portrait, statement, bio, status)
@@ -34,6 +36,7 @@ export async function createArtist(formData: FormData) {
 }
 
 export async function updateArtist(id: string, formData: FormData) {
+  await requireAdmin();
   const p = buildArtistPayload(formData);
   await sql`
     update artists set name = ${p.name}, slug = ${p.slug}, portrait = ${p.portrait},
@@ -49,6 +52,7 @@ export async function updateArtist(id: string, formData: FormData) {
 }
 
 export async function deleteArtist(id: string) {
+  await requireAdmin();
   await sql`delete from artists where id = ${id}`;
 
   revalidatePath("/admin/artists");
