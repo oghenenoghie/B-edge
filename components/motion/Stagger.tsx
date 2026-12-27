@@ -25,7 +25,11 @@ const ITEM_TAGS: Record<ItemTag, typeof motion.div | typeof motion.li> = {
   li: motion.li,
 };
 
-/** Wraps a grid/list of cards so they reveal in a gentle stagger as it scrolls into view. */
+/**
+ * Wraps a grid/list of cards so they reveal in a gentle stagger as it scrolls into view.
+ * Triggers on any overlap: a share of the height would leave a long grid blank, because
+ * a tenth of forty works is taller than the window.
+ */
 export function StaggerGroup({
   children,
   className,
@@ -41,7 +45,7 @@ export function StaggerGroup({
 
   const MotionTag = GROUP_TAGS[as];
   return (
-    <MotionTag className={className} variants={container} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }}>
+    <MotionTag className={className} variants={container} initial="hidden" whileInView="show" viewport={{ once: true, amount: "some" }}>
       {children}
     </MotionTag>
   );

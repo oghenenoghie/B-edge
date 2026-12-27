@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { HeroSection } from "@/components/home/HeroSection";
+import { ExhibitionScroll } from "@/components/exhibition/ExhibitionScroll";
+import { MovementWalk } from "@/components/exhibition/MovementWalk";
 import { SelectedWorks } from "@/components/home/SelectedWorks";
 import { ArtistsTeaser } from "@/components/home/ArtistsTeaser";
 import { SellCallout } from "@/components/home/SellCallout";
-import { MovementsTeaser } from "@/components/common/MovementsTeaser";
 import { listArtworks, listMovementsWithCounts, getSellCalloutImage } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,20 @@ export default async function Home() {
   const heroWork = heroWorks[0] ?? artworks[0];
   const heroIds = new Set(heroWorks.map((work) => work.id));
 
-  const populatedMovements = movements.filter((movement) => movement.artworkCount > 0);
+  // Two works per movement: available first, and not already shown in the exhibition above.
+  const movementBays = movements
+    .filter((movement) => movement.artworkCount > 0)
+    .map((movement) => {
+      const works = withImages
+        .filter((work) => work.movement.id === movement.id)
+        .sort(
+          (a, b) =>
+            statusOrder[a.status] - statusOrder[b.status] || Number(heroIds.has(a.id)) - Number(heroIds.has(b.id)),
+        )
+        .slice(0, 2);
+      return { movement, artworkCount: movement.artworkCount, works };
+    })
+    .filter((bay) => bay.works.length > 0);
 
   const artistMap = new Map<
     string,
@@ -65,9 +78,9 @@ export default async function Home() {
 
   return (
     <main className="bg-gesso text-ink">
-      <HeroSection works={heroWorks} />
+      <ExhibitionScroll works={heroWorks} />
       <SelectedWorks works={artworks} heroIds={heroIds} />
-      <MovementsTeaser movements={populatedMovements} artworks={artworks} />
+      <MovementWalk bays={movementBays} />
       <ArtistsTeaser artists={artists} />
       <SellCallout image={sellImage} />
 

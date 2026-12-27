@@ -8,7 +8,7 @@ const PER_TAB = 3;
 /**
  * Builds one tab for the whole collection plus one per medium, busiest medium
  * first. The "All" tab leads with works that are not already in the hero
- * slideshow, then falls back to them so it is never short.
+ * exhibition, then falls back to them so it is never short.
  */
 function buildTabs(works: Artwork[], heroIds: Set<string>): WorksTab[] {
   const fresh = works.filter((work) => !heroIds.has(work.id));
@@ -46,7 +46,7 @@ export function SelectedWorks({ works, heroIds }: { works: Artwork[]; heroIds: S
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <div>
               <p className="font-body text-label uppercase tracking-[0.18em] text-ink/50">
-                02 / Selected works
+                Selected works
               </p>
               <h2 className="mt-4 font-display text-display-lg font-medium leading-tight text-ink">
                 A closer look.

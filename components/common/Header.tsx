@@ -22,16 +22,21 @@ export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const isHome = pathname === "/";
-  // On the home page the header floats over the full-screen hero slider until
-  // the visitor scrolls past it, then settles into the usual solid bar.
+  // On the home page the header floats over the dark exhibition until the
+  // visitor walks out of it, then settles into the usual solid bar.
   const [pastHero, setPastHero] = useState(false);
 
   useEffect(() => setOpen(false), [pathname]);
 
   useEffect(() => {
     if (!isHome) return;
-    // Matches the hero's h-[100svh] min-h-[560px], less roughly the header's own height.
-    const update = () => setPastHero(window.scrollY > Math.max(window.innerHeight, 560) - 96);
+    const exhibition = document.querySelector("[data-exhibition]");
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      // Unpinned, the works scroll up behind the header, so it needs its solid bar at once.
+      if (still.matches) return setPastHero(window.scrollY > 24);
+      setPastHero((exhibition?.getBoundingClientRect().bottom ?? 0) < 80);
+    };
     update();
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
