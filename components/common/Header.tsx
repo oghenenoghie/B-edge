@@ -22,7 +22,7 @@ export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const isHome = pathname === "/";
-  // On the home page the header floats over the full-screen hero slider until
+  // On the home page the header floats over the scroll-video hero until
   // the visitor scrolls past it, then settles into the usual solid bar.
   const [pastHero, setPastHero] = useState(false);
 
@@ -30,8 +30,11 @@ export function Header() {
 
   useEffect(() => {
     if (!isHome) return;
-    // Matches the hero's h-[100svh] min-h-[560px], less roughly the header's own height.
-    const update = () => setPastHero(window.scrollY > Math.max(window.innerHeight, 560) - 96);
+    // Past the hero once its bottom edge reaches the header (roughly 96px tall).
+    const update = () => {
+      const hero = document.getElementById("home-hero");
+      setPastHero(!hero || hero.getBoundingClientRect().bottom <= 96);
+    };
     update();
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
@@ -65,13 +68,13 @@ export function Header() {
           className={cn(
             "relative flex min-h-11 items-center whitespace-nowrap font-body text-[0.68rem] uppercase tracking-[0.16em] transition-colors",
             overHero
-              ? "text-gesso/85 hover:text-gesso"
+              ? "text-ink/80 hover:text-ink"
               : active
                 ? "text-ink"
                 : "text-ink/55 hover:text-ink",
             active && "after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-gilt",
             item.href === "/sell" &&
-              cn("border px-4 hover:border-gilt", overHero ? "border-gesso/40" : "border-ink/20"),
+              "border border-ink/20 px-4 hover:border-gilt",
           )}
         >
           {item.label}
@@ -83,11 +86,11 @@ export function Header() {
   return (
     <header
       className={cn(
-        "top-0 z-40 border-b transition-colors duration-300",
+        "top-0 z-40 border-b text-ink transition-colors duration-300",
         isHome ? "fixed inset-x-0" : "sticky",
         overHero
-          ? "border-transparent bg-transparent text-gesso"
-          : "border-ink/10 bg-gesso/95 text-ink backdrop-blur-sm",
+          ? "border-transparent bg-transparent"
+          : "border-ink/10 bg-gesso/95 backdrop-blur-sm",
       )}
     >
       <div className="mx-auto max-w-7xl px-6 py-4 md:px-10">
@@ -107,12 +110,7 @@ export function Header() {
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"}
-            className={cn(
-              "flex h-11 w-11 items-center justify-center border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt focus-visible:ring-offset-2",
-              overHero
-                ? "border-gesso/40 text-gesso focus-visible:ring-offset-ink"
-                : "border-ink/20 text-ink focus-visible:ring-offset-gesso",
-            )}
+            className="flex h-11 w-11 items-center justify-center border border-ink/20 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt focus-visible:ring-offset-2 focus-visible:ring-offset-gesso"
           >
             <span className="relative block h-3 w-4" aria-hidden>
               <span className={cn("absolute left-0 top-0 h-px w-4 bg-current transition-transform", open && "translate-y-[6px] rotate-45")} />

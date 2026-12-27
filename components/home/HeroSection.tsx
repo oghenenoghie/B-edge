@@ -1,286 +1,312 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import {
-  animate,
-  AnimatePresence,
-  motion,
-  useInView,
-  useMotionValue,
-  type AnimationPlaybackControls,
-} from "motion/react";
-import { useReducedMotion } from "@/components/motion/useReducedMotion";
-import { cn } from "@/lib/utils";
-import type { Artwork } from "@/types";
+import { useEffect, useRef } from "react";
+import { LinkButton } from "@/components/ui/button";
 
-const SLIDE_SECONDS = 7;
-const EASE = [0.22, 1, 0.36, 1] as const;
-const SWIPE_DISTANCE = 50;
+// Temporary source: confirm usage rights and move to storage we control before
+// launch. 1920x1080, 10.04s, 241 frames, all-intra: every frame is a keyframe,
+// so a scroll scrub can land on an exact frame instantly.
+const VIDEO_URL =
+  "https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/45567745-d826-44a2-a5ce-7ef670944e60.mp4";
+/** Approximate file size, used when the server sends no content-length. */
+const VIDEO_BYTES = 11e6;
+/** Give up buffering after this long and stream the file instead. */
+const BUFFER_TIMEOUT_MS = 15000;
 
-const FACEBOOK_URL = "https://www.facebook.com/share/1HqvMCmgA4/";
+const PANELS = [
+  {
+    eyebrow: "B-Edge Artworks",
+    title: "Original paintings, sculpture and bronze.",
+    body: "Browse the collection, read the story behind each work, and enquire with us directly.",
+    href: "/gallery",
+    cta: "View the gallery",
+  },
+  {
+    eyebrow: "Movements",
+    title: "Thirteen ways of seeing.",
+    body: "From Renaissance to Bronze, learn what shaped each movement and see the works that belong to it.",
+    href: "/movements",
+    cta: "Explore movements",
+  },
+  {
+    eyebrow: "For artists",
+    title: "Bring us your work.",
+    body: "Send the title, medium, dimensions and story. Our team reviews it for the collection.",
+    href: "/sell",
+    cta: "Submit your work",
+  },
+];
 
-export function HeroSection({ works }: { works: Artwork[] }) {
-  const slides = works.filter((work) => work.images.length > 0);
-  const count = slides.length;
-  const reduce = useReducedMotion();
-  const regionRef = useRef<HTMLElement>(null);
-  const inView = useInView(regionRef, { amount: 0.3 });
+// Each panel's slice of the hero's scroll: [fadeInStart, fadeInEnd, fadeOutStart,
+// fadeOutEnd]. The gaps between panels are deliberate dead zones, video only, so
+// two panels are never readable at once. The last one never fades: it scrolls away
+// with the hero.
+const CUES = [
+  [0, 0, 0.15, 0.23],
+  [0.35, 0.43, 0.57, 0.65],
+  [0.77, 0.85, 1.1, 1.2],
+];
+/** Pixels of counter-scroll travel per panel. */
+const DRIFT = 22;
 
-  const [index, setIndex] = useState(0);
-  const [stopped, setStopped] = useState(false);
-  const [pageVisible, setPageVisible] = useState(true);
-  const progress = useMotionValue(0);
-  const controls = useRef<AnimationPlaybackControls | null>(null);
-  const touchStartX = useRef<number | null>(null);
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const ramp = (p: number, a: number, b: number) =>
+  b <= a ? (p >= b ? 1 : 0) : smooth(clamp((p - a) / (b - a), 0, 1));
 
-  const timed = count > 1 && !reduce;
-  const running = timed && !stopped && inView && pageVisible;
-  const runningRef = useRef(running);
-
-  const go = useCallback(
-    (next: number) => setIndex(((next % count) + count) % count),
-    [count],
-  );
+/**
+ * Home hero: scrolling through this tall section scrubs a pinned video frame by
+ * frame while three text panels cross-fade over it. Under reduced motion it is a
+ * single still screen showing the first panel, and the video is never fetched.
+ */
+export function HeroSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const clipRef = useRef<HTMLVideoElement>(null);
+  const loaderRef = useRef<HTMLDivElement>(null);
+  const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
-    const onVisibility = () => setPageVisible(document.visibilityState === "visible");
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, []);
+    const section = sectionRef.current;
+    const stage = stageRef.current;
+    const clip = clipRef.current;
+    const loader = loaderRef.current;
+    if (!section || !stage || !clip || !loader) return;
 
-  useEffect(() => {
-    runningRef.current = running;
-    const current = controls.current;
-    if (!current) return;
-    if (running) current.play();
-    else current.pause();
-  }, [running]);
-
-  useEffect(() => {
-    if (count < 2) return;
-    progress.set(0);
-    const timer = animate(progress, 1, {
-      duration: SLIDE_SECONDS,
-      ease: "linear",
-      onComplete: () => setIndex((current) => (current + 1) % count),
-    });
-    controls.current = timer;
-    if (!runningRef.current) timer.pause();
-    return () => {
-      timer.stop();
-      controls.current = null;
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let stop = query.matches ? undefined : run(section, stage, clip, loader, panelRefs.current);
+    const onChange = () => {
+      stop?.();
+      stop = query.matches ? undefined : run(section, stage, clip, loader, panelRefs.current);
     };
-  }, [index, count, progress]);
-
-  function onKeyDown(event: React.KeyboardEvent) {
-    if (count < 2) return;
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      go(index + 1);
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      go(index - 1);
-    }
-  }
-
-  function onFocus(event: React.FocusEvent) {
-    if (event.target instanceof HTMLElement && event.target.matches(":focus-visible")) {
-      setStopped(true);
-    }
-  }
-
-  function onPointerDown(event: React.PointerEvent) {
-    if (event.pointerType !== "mouse") touchStartX.current = event.clientX;
-  }
-
-  function onPointerUp(event: React.PointerEvent) {
-    const start = touchStartX.current;
-    touchStartX.current = null;
-    if (start === null || count < 2) return;
-    const dx = event.clientX - start;
-    if (dx < -SWIPE_DISTANCE) go(index + 1);
-    else if (dx > SWIPE_DISTANCE) go(index - 1);
-  }
-
-  const active = count > 0 ? slides[Math.min(index, count - 1)] : undefined;
+    query.addEventListener("change", onChange);
+    return () => {
+      query.removeEventListener("change", onChange);
+      stop?.();
+    };
+  }, []);
 
   return (
     <section
-      ref={regionRef}
-      aria-roledescription={count > 1 ? "carousel" : undefined}
-      aria-label="Featured artworks"
-      onKeyDown={onKeyDown}
-      onFocus={onFocus}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      onPointerCancel={() => {
-        touchStartX.current = null;
-      }}
-      className="relative isolate flex h-[100svh] min-h-[600px] w-full flex-col overflow-hidden bg-ink text-gesso"
-      style={{ touchAction: "pan-y" }}
+      ref={sectionRef}
+      id="home-hero"
+      aria-label="Introduction"
+      className="relative h-[560vh] min-h-[3200px] bg-gesso text-ink motion-reduce:h-[100svh] motion-reduce:min-h-[600px]"
     >
-      <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden={count === 0}>
-        <AnimatePresence initial={false} mode="sync">
-          {active && (() => {
-            const image = active.images.find((item) => item.isPrimary) ?? active.images[0];
+      <div ref={stageRef} className="sticky top-0 h-[100lvh] overflow-hidden motion-reduce:h-full">
+        <video
+          ref={clipRef}
+          muted
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+          tabIndex={-1}
+          aria-hidden
+          className="absolute inset-0 h-full w-full scale-[1.02] object-cover opacity-0 transition-opacity duration-700 motion-reduce:hidden"
+        />
+        {/* A light wash keeps ink type legible; heavier at the top, under the header. */}
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-gesso/40 bg-[linear-gradient(to_bottom,rgba(244,241,234,0.7)_0%,rgba(244,241,234,0.15)_22%,rgba(244,241,234,0.15)_78%,rgba(244,241,234,0.6)_100%)] motion-reduce:hidden md:bg-gesso/25"
+        />
+
+        <div className="absolute inset-x-0 top-0 h-[100svh]">
+          {PANELS.map((panel, i) => {
+            const Title = i === 0 ? "h1" : "h2";
             return (
-              <motion.div
-                key={active.id}
-                className="absolute inset-0"
-                initial={{ opacity: 0, x: reduce ? 0 : 56, scale: reduce ? 1 : 1.025 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: reduce ? 0 : -56, scale: reduce ? 1 : 0.99 }}
-                transition={{ duration: reduce ? 0.2 : 0.85, ease: EASE }}
+              <div
+                key={panel.href}
+                ref={(el) => {
+                  panelRefs.current[i] = el;
+                }}
+                className={
+                  "absolute inset-0 flex flex-col items-center justify-center px-6 pb-20 pt-24 text-center will-change-[opacity,transform] [@media(max-height:520px)]:pb-8 [@media(max-height:520px)]:pt-20" +
+                  (i === 0 ? "" : " invisible opacity-0")
+                }
               >
-                <Image
-                  src={image.path}
-                  alt={image.alt}
-                  fill
-                  sizes="100vw"
-                  priority={index === 0}
-                  draggable={false}
-                  className="select-none object-cover"
-                />
-                <div className="absolute inset-0 bg-ink/60" />
-                <div className="absolute inset-0 flex items-center px-6 pb-12 pt-28 sm:px-10 lg:px-16">
-                  <div className="w-full max-w-3xl text-left">
-                    <p className="font-body text-label uppercase tracking-[0.2em] text-gesso/75">
-                      {active.artist.name} <span className="mx-2 text-gilt">/</span>
-                      {active.medium.name} <span className="mx-2 text-gilt">/</span>
-                      {active.year}
-                    </p>
-                    <h1 className="mt-6 max-w-3xl font-display text-[clamp(2.8rem,7vw,6.5rem)] font-medium leading-[0.98] tracking-[-0.025em] text-gesso">
-                      {active.title}
-                    </h1>
-                    <p className="mt-7 max-w-xl font-body text-base leading-8 text-gesso/85 sm:text-lg">
-                      {active.description || `Discover this original work by ${active.artist.name}, part of the B-Edge collection.`}
-                    </p>
-                    <div className="mt-9 flex flex-wrap items-center gap-5">
-                      <Link
-                        href={`/artworks/${active.slug}`}
-                        className="inline-flex min-h-12 items-center justify-center border border-gesso/80 px-7 py-3 font-body text-label uppercase tracking-[0.16em] text-gesso transition-colors duration-300 hover:border-gesso hover:bg-gesso hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
-                      >
-                        Explore this artwork <span aria-hidden className="ml-4 text-lg">↗</span>
-                      </Link>
-                      <Link
-                        href="/gallery"
-                        className="inline-flex min-h-12 items-center border-b border-gesso/50 font-body text-label uppercase tracking-[0.16em] text-gesso/85 transition-colors hover:border-gesso hover:text-gesso focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt"
-                      >
-                        View the collection
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            );
-          })()}
-        </AnimatePresence>
-        {!active && (
-          <div className="absolute inset-0 flex items-center bg-ink px-6 pt-20 sm:px-10 lg:px-16">
-            <div className="max-w-3xl text-left">
-              <p className="font-body text-label uppercase tracking-[0.2em] text-gesso/70">
-                B-Edge Artworks
-              </p>
-              <h1 className="mt-6 font-quiet text-[clamp(2.8rem,7vw,6.5rem)] leading-[0.98] text-gesso">
-                Where art lives beyond time.
-              </h1>
-              <p className="mt-7 max-w-xl font-body text-lg leading-8 text-gesso/85">
-                A curated gallery of original paintings, sculpture and works that tell a story.
-              </p>
-              <Link
-                href="/gallery"
-                className="mt-9 inline-flex min-h-12 items-center border border-gesso/80 px-7 py-3 font-body text-label uppercase tracking-[0.16em] text-gesso transition-colors hover:bg-gesso hover:text-ink"
-              >
-                Discover the collection <span aria-hidden className="ml-4 text-lg">↗</span>
-              </Link>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="relative z-10 flex min-h-14 items-center justify-between gap-5 px-6 pb-6 sm:px-10 sm:pb-8 lg:px-16">
-        <div className="flex items-center gap-3">
-          {count > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={() => go(index - 1)}
-                aria-label="Previous artwork"
-                className="flex h-11 w-11 items-center justify-center border border-gesso/35 text-xl text-gesso transition-colors hover:border-gesso hover:bg-gesso/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt"
-              >
-                <span aria-hidden>←</span>
-              </button>
-              <ol className="flex items-center gap-2" aria-label="Featured artwork slides">
-                {slides.map((work, i) => {
-                  const isActive = i === index;
-                  return (
-                    <li key={work.id}>
-                      <button
-                        type="button"
-                        onClick={() => go(i)}
-                        aria-label={`Show slide ${i + 1} of ${count}: ${work.title}`}
-                        aria-current={isActive ? "true" : undefined}
-                        className="group flex h-11 items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt"
-                      >
-                        <span
-                          className={cn(
-                            "relative block h-px overflow-hidden bg-gesso/35 transition-[width] duration-500",
-                            isActive ? "w-12 sm:w-16" : "w-6 group-hover:bg-gesso/70 sm:w-8",
-                          )}
-                        >
-                          {isActive && (
-                            <motion.span
-                              className="absolute inset-0 origin-left bg-gesso"
-                              style={{ scaleX: timed ? progress : 1 }}
-                            />
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-              <button
-                type="button"
-                onClick={() => go(index + 1)}
-                aria-label="Next artwork"
-                className="flex h-11 w-11 items-center justify-center border border-gesso/35 text-xl text-gesso transition-colors hover:border-gesso hover:bg-gesso/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt"
-              >
-                <span aria-hidden>→</span>
-              </button>
-              {timed && (
-                <button
-                  type="button"
-                  onClick={() => setStopped((value) => !value)}
-                  aria-label={stopped ? "Play slideshow" : "Pause slideshow"}
-                  className="flex h-11 w-11 items-center justify-center text-gesso/75 transition-colors hover:text-gesso focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt"
+                <p className="font-body text-label uppercase text-ink/80">{panel.eyebrow}</p>
+                <Title className="mt-6 max-w-[15ch] text-balance font-display text-[clamp(2.25rem,6.4vw,6rem)] font-medium leading-[1.02] tracking-[-0.025em] [@media(max-height:520px)]:mt-3 [@media(max-height:520px)]:max-w-none [@media(max-height:520px)]:text-[clamp(1.75rem,8vh,2.75rem)]">
+                  {panel.title}
+                </Title>
+                <p className="mt-6 max-w-[44ch] text-pretty font-body text-base leading-7 text-ink/90 sm:text-lg sm:leading-8 [@media(max-height:520px)]:mt-3">
+                  {panel.body}
+                </p>
+                <LinkButton
+                  href={panel.href}
+                  variant="solid"
+                  className="mt-9 min-h-12 whitespace-nowrap [@media(max-height:520px)]:mt-4 [@media(max-height:520px)]:min-h-11"
                 >
-                  <svg aria-hidden viewBox="0 0 24 24" className="h-3.5 w-3.5" fill={stopped ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
-                    {stopped ? <path d="M8 5.5v13l11-6.5z" /> : <path d="M9 5.5v13M15 5.5v13" />}
-                  </svg>
-                </button>
-              )}
-              <p className="sr-only" aria-live={running ? "off" : "polite"} aria-atomic="true">
-                {active ? `Slide ${index + 1} of ${count}: ${active.title}` : ""}
-              </p>
-            </>
-          )}
-        </div>
+                  {panel.cta}
+                </LinkButton>
+              </div>
+            );
+          })}
 
-        <a
-          href={FACEBOOK_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="B-Edge Artworks on Facebook"
-          className="flex h-11 w-11 items-center justify-center text-gesso/80 transition-colors hover:text-gesso focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt"
-        >
-          <svg viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px]" aria-hidden="true">
-            <path d="M22 12.06C22 6.505 17.523 2 12 2S2 6.505 2 12.06c0 5.02 3.657 9.184 8.438 9.94v-7.03H7.898v-2.91h2.54V9.845c0-2.507 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562v1.878h2.773l-.443 2.91h-2.33V22c4.78-.756 8.437-4.92 8.437-9.94Z" />
-          </svg>
-        </a>
+          <div
+            ref={loaderRef}
+            aria-hidden
+            className="absolute bottom-8 left-1/2 h-px w-36 -translate-x-1/2 overflow-hidden bg-ink/15 transition-opacity duration-700 motion-reduce:hidden"
+          >
+            <span className="block h-full origin-left scale-x-0 bg-ink" />
+          </div>
+        </div>
       </div>
     </section>
   );
+}
+
+/** Starts the scrub and returns a function that undoes everything it set up. */
+function run(
+  section: HTMLElement,
+  stage: HTMLElement,
+  clip: HTMLVideoElement,
+  loader: HTMLElement,
+  panels: (HTMLDivElement | null)[],
+) {
+  const events = new AbortController();
+  const { signal } = events;
+  const bar = loader.firstElementChild as HTMLElement;
+
+  let progress = 0;
+  let painted = -1;
+  let seekTo = 0;
+  let seekAt = 0;
+  let duration = 0;
+  let attached = false;
+  let blobUrl = "";
+  let raf = 0;
+
+  function readScroll() {
+    const max = section.offsetHeight - stage.offsetHeight;
+    progress = max > 0 ? clamp(-section.getBoundingClientRect().top / max, 0, 1) : 0;
+    if (duration) seekTo = progress * duration;
+  }
+
+  function paint() {
+    if (progress === painted) return;
+    painted = progress;
+    panels.forEach((el, i) => {
+      if (!el) return;
+      const c = CUES[i];
+      const enter = ramp(progress, c[0], c[1]);
+      const leave = ramp(progress, c[2], c[3]);
+      const o = enter * (1 - leave);
+      el.style.opacity = String(o);
+      el.style.transform = `translate3d(0,${(1 - enter - leave) * DRIFT}px,0)`;
+      el.style.pointerEvents = o > 0.6 ? "auto" : "none";
+      // Keeps the links of unseen panels out of the tab order.
+      el.style.visibility = o > 0.01 ? "visible" : "hidden";
+    });
+  }
+
+  function frame() {
+    const gap = seekTo - seekAt;
+    if (duration && Math.abs(gap) > 0.0008) {
+      // Easing toward the scroll target, not snapping, is what makes the scrub smooth.
+      seekAt += gap * 0.115;
+      if (clip.readyState >= 2 && !clip.seeking) clip.currentTime = seekAt;
+    }
+    paint();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function setLoaded(fraction: number) {
+    bar.style.transform = `scaleX(${fraction})`;
+  }
+
+  function attach(src: string) {
+    if (attached || signal.aborted) return;
+    attached = true;
+    clip.src = src;
+    clip.load();
+  }
+
+  clip.addEventListener(
+    "loadedmetadata",
+    () => {
+      duration = clip.duration || 0;
+      readScroll();
+      seekAt = seekTo;
+      clip.currentTime = seekAt;
+    },
+    { signal },
+  );
+  clip.addEventListener(
+    "loadeddata",
+    () => {
+      clip.style.opacity = "1";
+      loader.style.opacity = "0";
+    },
+    { signal },
+  );
+  // Without a video the panels still work over the plain gesso ground.
+  clip.addEventListener("error", () => (loader.style.opacity = "0"), { signal });
+
+  // Buffer the whole file as a blob first: seeking inside a blob is near instant,
+  // while range requests over the network turn the scrub into a slideshow.
+  const download = new AbortController();
+  const bail = window.setTimeout(() => download.abort(), BUFFER_TIMEOUT_MS);
+  signal.addEventListener("abort", () => download.abort());
+
+  async function preload() {
+    try {
+      const res = await fetch(VIDEO_URL, { signal: download.signal });
+      if (!res.ok || !res.body) throw new Error(`Hero video: ${res.status}`);
+      const total = Number(res.headers.get("content-length")) || 0;
+      const reader = res.body.getReader();
+      const chunks: BlobPart[] = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        got += value.length;
+        setLoaded(total ? Math.min(got / total, 1) : Math.min(got / VIDEO_BYTES, 0.95));
+      }
+      if (signal.aborted) return;
+      blobUrl = URL.createObjectURL(new Blob(chunks, { type: "video/mp4" }));
+      attach(blobUrl);
+    } catch {
+      // CORS failure, timeout or offline: stream it directly instead.
+      attach(VIDEO_URL);
+    } finally {
+      window.clearTimeout(bail);
+    }
+  }
+
+  // iOS will not paint a frame from a video that has never been played, so play it
+  // once on the first interaction after it has loaded, and pause straight away.
+  const gestures = ["touchstart", "pointerdown", "wheel", "keydown"];
+  const unlocked = new AbortController();
+  signal.addEventListener("abort", () => unlocked.abort());
+  function unlock() {
+    if (!attached) return;
+    unlocked.abort();
+    clip
+      .play()
+      .then(() => clip.pause())
+      .catch(() => {});
+  }
+  gestures.forEach((name) =>
+    window.addEventListener(name, unlock, { passive: true, signal: unlocked.signal }),
+  );
+
+  window.addEventListener("scroll", readScroll, { passive: true, signal });
+  window.addEventListener("resize", readScroll, { signal });
+
+  readScroll();
+  void preload();
+  raf = requestAnimationFrame(frame);
+
+  return () => {
+    events.abort();
+    cancelAnimationFrame(raf);
+    window.clearTimeout(bail);
+    clip.removeAttribute("src");
+    clip.load();
+    clip.style.opacity = "";
+    loader.style.opacity = "";
+    if (blobUrl) URL.revokeObjectURL(blobUrl);
+    panels.forEach((el) => el?.removeAttribute("style"));
+  };
 }

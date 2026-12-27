@@ -7,6 +7,8 @@ const BASE =
 
 const VARIANTS = {
   primary: "border border-gilt px-6 py-2.5 text-gesso hover:bg-gilt hover:text-ink disabled:border-line disabled:text-ash disabled:hover:bg-transparent",
+  /** For light (gesso or white) grounds. */
+  solid: "border border-ink bg-ink px-6 py-2.5 text-gesso hover:bg-transparent hover:text-ink focus-visible:ring-offset-gesso",
   ghost: "text-ash hover:text-gesso",
   quiet: "border border-line px-4 py-2 text-gesso hover:border-gilt",
 } as const;

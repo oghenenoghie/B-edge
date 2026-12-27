@@ -7,14 +7,11 @@ const PER_TAB = 3;
 
 /**
  * Builds one tab for the whole collection plus one per medium, busiest medium
- * first. The "All" tab leads with works that are not already in the hero
- * slideshow, then falls back to them so it is never short.
+ * first. Tabs keep the order they are given, which leads with featured works.
  */
-function buildTabs(works: Artwork[], heroIds: Set<string>): WorksTab[] {
-  const fresh = works.filter((work) => !heroIds.has(work.id));
-  const seen = works.filter((work) => heroIds.has(work.id));
+function buildTabs(works: Artwork[]): WorksTab[] {
   const tabs: WorksTab[] = [
-    { key: "all", label: "All works", total: works.length, works: [...fresh, ...seen].slice(0, PER_TAB) },
+    { key: "all", label: "All works", total: works.length, works: works.slice(0, PER_TAB) },
   ];
 
   const byMedium = new Map<string, { label: string; works: Artwork[] }>();
@@ -34,10 +31,10 @@ function buildTabs(works: Artwork[], heroIds: Set<string>): WorksTab[] {
   return tabs;
 }
 
-export function SelectedWorks({ works, heroIds }: { works: Artwork[]; heroIds: Set<string> }) {
+export function SelectedWorks({ works }: { works: Artwork[] }) {
   if (works.length === 0) return null;
 
-  const tabs = buildTabs(works, heroIds);
+  const tabs = buildTabs(works);
 
   return (
     <section className="bg-white px-6 py-20 text-ink sm:py-28">

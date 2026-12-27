@@ -18,12 +18,13 @@ export default async function Home() {
   const withImages = artworks.filter((work) => work.images.length > 0);
   const featured = withImages.filter((work) => work.featured);
   const statusOrder = { available: 0, reserved: 1, sold: 2 } as const;
-  const heroWorks = (featured.length > 0 ? featured : withImages)
+  const leadWorks = (featured.length > 0 ? featured : withImages)
     .slice()
     .sort((a, b) => statusOrder[a.status] - statusOrder[b.status])
     .slice(0, 5);
-  const heroWork = heroWorks[0] ?? artworks[0];
-  const heroIds = new Set(heroWorks.map((work) => work.id));
+  const leadWork = leadWorks[0] ?? artworks[0];
+  const leadIds = new Set(leadWorks.map((work) => work.id));
+  const selectedWorks = [...leadWorks, ...artworks.filter((work) => !leadIds.has(work.id))];
 
   const populatedMovements = movements.filter((movement) => movement.artworkCount > 0);
 
@@ -50,7 +51,7 @@ export default async function Home() {
     .slice(0, 3);
 
   const fallbackArtworkImage =
-    heroWork?.images.find((image) => image.isPrimary) ?? heroWork?.images[0];
+    leadWork?.images.find((image) => image.isPrimary) ?? leadWork?.images[0];
 
   const sellImage =
     configuredSellImage ??
@@ -65,8 +66,8 @@ export default async function Home() {
 
   return (
     <main className="bg-gesso text-ink">
-      <HeroSection works={heroWorks} />
-      <SelectedWorks works={artworks} heroIds={heroIds} />
+      <HeroSection />
+      <SelectedWorks works={selectedWorks} />
       <MovementsTeaser movements={populatedMovements} artworks={artworks} />
       <ArtistsTeaser artists={artists} />
       <SellCallout image={sellImage} />
