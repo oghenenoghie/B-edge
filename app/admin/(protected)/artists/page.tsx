@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { requireAdmin } from "@/lib/admin-auth";
 import { listArtists } from "@/lib/data";
 import { DeleteButton } from "@/components/admin/DeleteButton";
 import { submitButton } from "@/components/admin/form-styles";
 import { deleteArtist } from "./actions";
 
 export default async function AdminArtistsPage() {
+  await requireAdmin();
+
   const artists = await listArtists();
 
   return (

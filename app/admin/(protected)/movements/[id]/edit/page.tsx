@@ -1,9 +1,12 @@
 import { notFound } from "next/navigation";
 import { MovementForm } from "@/components/admin/MovementForm";
+import { requireAdmin } from "@/lib/admin-auth";
 import { getMovementById } from "@/lib/data";
 import { updateMovement } from "../../actions";
 
 export default async function EditMovementPage({ params }: { params: { id: string } }) {
+  await requireAdmin();
+
   const movement = await getMovementById(params.id);
   if (!movement) notFound();
 

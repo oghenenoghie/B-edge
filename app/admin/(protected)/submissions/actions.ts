@@ -2,11 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 import { getSellSubmissionById, updateSellSubmissionStatus, type SellSubmissionStatus } from "@/lib/data";
 import { slugify } from "@/lib/utils";
 
 export async function setSellSubmissionStatus(id: string, formData: FormData) {
+  await requireAdmin();
+
   const status = String(formData.get("status")) as SellSubmissionStatus;
   await updateSellSubmissionStatus(id, status);
   revalidatePath("/admin/submissions");
@@ -21,6 +24,8 @@ export async function setSellSubmissionStatus(id: string, formData: FormData) {
  * straight to its edit page to finish it.
  */
 export async function convertSubmissionToArtwork(id: string) {
+  await requireAdmin();
+
   const submission = await getSellSubmissionById(id);
   if (!submission) throw new Error("Submission not found.");
   if (!submission.movement_id || !submission.medium_id) {

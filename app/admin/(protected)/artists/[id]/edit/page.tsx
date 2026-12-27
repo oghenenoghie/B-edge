@@ -1,9 +1,12 @@
 import { notFound } from "next/navigation";
 import { ArtistForm } from "@/components/admin/ArtistForm";
+import { requireAdmin } from "@/lib/admin-auth";
 import { getArtistById } from "@/lib/data";
 import { updateArtist } from "../../actions";
 
 export default async function EditArtistPage({ params }: { params: { id: string } }) {
+  await requireAdmin();
+
   const artist = await getArtistById(params.id);
   if (!artist) notFound();
 

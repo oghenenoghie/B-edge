@@ -1,9 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/admin-auth";
 import { setSellCalloutImage } from "@/lib/data";
 
 export async function updateSellCalloutImage(formData: FormData) {
+  await requireAdmin();
+
   const path = String(formData.get("sellImagePath") ?? "").trim();
   if (!path) return;
 

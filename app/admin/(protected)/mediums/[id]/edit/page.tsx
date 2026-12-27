@@ -1,9 +1,12 @@
 import { notFound } from "next/navigation";
 import { MediumForm } from "@/components/admin/MediumForm";
+import { requireAdmin } from "@/lib/admin-auth";
 import { getMediumById } from "@/lib/data";
 import { updateMedium } from "../../actions";
 
 export default async function EditMediumPage({ params }: { params: { id: string } }) {
+  await requireAdmin();
+
   const medium = await getMediumById(params.id);
   if (!medium) notFound();
 

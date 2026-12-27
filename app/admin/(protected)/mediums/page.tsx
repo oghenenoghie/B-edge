@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { requireAdmin } from "@/lib/admin-auth";
 import { listMediums } from "@/lib/data";
 import { DeleteButton } from "@/components/admin/DeleteButton";
 import { submitButton } from "@/components/admin/form-styles";
 import { deleteMedium } from "./actions";
 
 export default async function AdminMediumsPage() {
+  await requireAdmin();
+
   const mediums = await listMediums();
 
   return (

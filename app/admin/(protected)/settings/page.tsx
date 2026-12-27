@@ -1,8 +1,11 @@
 import { SiteSettingsForm } from "@/components/admin/SiteSettingsForm";
+import { requireAdmin } from "@/lib/admin-auth";
 import { getSellCalloutImage } from "@/lib/data";
 import { updateSellCalloutImage } from "./actions";
 
 export default async function SettingsPage() {
+  await requireAdmin();
+
   const sellCalloutImage = await getSellCalloutImage();
 
   return (

@@ -1,8 +1,11 @@
 import { ArtworkForm } from "@/components/admin/ArtworkForm";
+import { requireAdmin } from "@/lib/admin-auth";
 import { listArtists, listMediums, listMovements } from "@/lib/data";
 import { createArtwork } from "../actions";
 
 export default async function NewArtworkPage() {
+  await requireAdmin();
+
   const [artists, movements, mediums] = await Promise.all([listArtists(), listMovements(), listMediums()]);
 
   return (

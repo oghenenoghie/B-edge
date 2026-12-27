@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { requireAdmin } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 
 export default async function AdminDashboardPage() {
+  await requireAdmin();
+
   const rows = (await sql`
     select
       (select count(*) from artworks)::int as artworks,

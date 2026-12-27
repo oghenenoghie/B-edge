@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/admin-auth";
 import { sql } from "@/lib/db";
 import { parseToMinorUnits } from "@/lib/money";
 import { slugify } from "@/lib/utils";
@@ -61,6 +62,8 @@ function buildArtworkPayload(formData: FormData): ArtworkPayload {
 }
 
 export async function createArtwork(formData: FormData) {
+  await requireAdmin();
+
   const p = buildArtworkPayload(formData);
   await sql`
     insert into artworks (title, slug, artist_id, movement_id, medium_id, year, dimensions, materials, description, price, currency, edition, status, featured, images)
@@ -73,6 +76,8 @@ export async function createArtwork(formData: FormData) {
 }
 
 export async function updateArtwork(id: string, formData: FormData) {
+  await requireAdmin();
+
   const p = buildArtworkPayload(formData);
   await sql`
     update artworks set
@@ -91,6 +96,8 @@ export async function updateArtwork(id: string, formData: FormData) {
 }
 
 export async function updateArtworkStatus(id: string, slug: string, formData: FormData) {
+  await requireAdmin();
+
   const status = String(formData.get("status") ?? "available") as ArtworkStatus;
   await sql`update artworks set status = ${status} where id = ${id}`;
 
@@ -101,6 +108,8 @@ export async function updateArtworkStatus(id: string, slug: string, formData: Fo
 }
 
 export async function deleteArtwork(id: string) {
+  await requireAdmin();
+
   await sql`delete from artworks where id = ${id}`;
 
   revalidatePath("/admin/artworks");

@@ -7,6 +7,11 @@ export type AdminSession = {
   email: string | null;
 };
 
+/**
+ * Call this first in every admin page and every admin server action. The admin
+ * layout is not a gate: Next renders pages alongside it, can skip it on client
+ * navigations, and runs server actions without it.
+ */
 export async function requireAdmin(): Promise<AdminSession> {
   const session = await getSession();
 
