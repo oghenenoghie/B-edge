@@ -1,7 +1,10 @@
 import { ArtistForm } from "@/components/admin/ArtistForm";
 import { createArtist } from "../actions";
+import { requireAdmin } from "@/lib/admin-auth";
 
-export default function NewArtistPage() {
+export default async function NewArtistPage() {
+  await requireAdmin();
+
   return (
     <div>
       <h1 className="font-display text-h2 italic text-gesso">New artist</h1>

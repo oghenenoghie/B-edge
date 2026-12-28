@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-auth";
 import { listContactMessages } from "@/lib/data";
 import { StatusSelect } from "@/components/admin/StatusSelect";
 import { setContactMessageStatus } from "./actions";
@@ -5,6 +6,8 @@ import { setContactMessageStatus } from "./actions";
 const STATUSES = ["open", "responded", "closed"] as const;
 
 export default async function AdminContactPage() {
+  await requireAdmin();
+
   const messages = await listContactMessages();
 
   return (

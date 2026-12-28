@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin-auth";
 import { listSellSubmissions } from "@/lib/data";
 import { formatPrice } from "@/lib/money";
 import { StatusSelect } from "@/components/admin/StatusSelect";
@@ -6,6 +7,8 @@ import { convertSubmissionToArtwork, setSellSubmissionStatus } from "./actions";
 const STATUSES = ["pending", "accepted", "declined"] as const;
 
 export default async function AdminSubmissionsPage() {
+  await requireAdmin();
+
   const submissions = await listSellSubmissions();
 
   return (

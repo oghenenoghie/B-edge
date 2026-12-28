@@ -11,8 +11,11 @@ import { getArtwork, listArtworks } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
+/** Next hands over the raw URL segment, and some works have spaces in their slug. */
+const slugFrom = (params: { slug: string }) => decodeURIComponent(params.slug);
+
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const artwork = await getArtwork(params.slug);
+  const artwork = await getArtwork(slugFrom(params));
   if (!artwork) return {};
 
   const primary = artwork.images.find((image) => image.isPrimary) ?? artwork.images[0];
@@ -31,7 +34,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 }
 
 export default async function ArtworkDetailPage({ params }: { params: { slug: string } }) {
-  const artwork = await getArtwork(params.slug);
+  const artwork = await getArtwork(slugFrom(params));
   if (!artwork) notFound();
 
   const artistWorks = (await listArtworks({ artist: artwork.artist.slug }))

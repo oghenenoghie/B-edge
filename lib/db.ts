@@ -15,7 +15,9 @@ function getClient(): Sql {
   if (!client) {
     const databaseUrl = process.env.DATABASE_URL;
     if (!databaseUrl) throw new Error("DATABASE_URL is not set");
-    client = neon(databaseUrl);
+    // The driver queries over fetch, and Next stores fetch responses. Without
+    // this, pages keep showing old rows after the database has changed.
+    client = neon(databaseUrl, { fetchOptions: { cache: "no-store" } });
   }
   return client;
 }

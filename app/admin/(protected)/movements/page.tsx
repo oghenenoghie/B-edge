@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { requireAdmin } from "@/lib/admin-auth";
 import { listMovements } from "@/lib/data";
 
 export default async function AdminMovementsPage() {
+  await requireAdmin();
+
   const movements = await listMovements();
 
   return (

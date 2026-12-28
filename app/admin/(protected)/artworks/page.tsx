@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireAdmin } from "@/lib/admin-auth";
 import { listArtworks } from "@/lib/data";
 import { formatPrice } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,8 @@ export default async function AdminArtworksPage({
 }: {
   searchParams: { status?: string };
 }) {
+  await requireAdmin();
+
   const status = isArtworkStatus(searchParams.status) ? searchParams.status : undefined;
   const artworks = await listArtworks({ status, sort: "newest" });
 

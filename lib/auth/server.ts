@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 
 /**
@@ -96,7 +97,8 @@ export async function signOut(): Promise<void> {
   cookies().delete(SESSION_COOKIE);
 }
 
-export async function getSession(): Promise<{ user: NeonAuthUser } | null> {
+/** Cached per request, so a layout and its page share one call to the auth server. */
+export const getSession = cache(async (): Promise<{ user: NeonAuthUser } | null> => {
   const token = cookies().get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
@@ -117,4 +119,4 @@ export async function getSession(): Promise<{ user: NeonAuthUser } | null> {
       role: body.user.role ?? null,
     },
   };
-}
+});

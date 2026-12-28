@@ -1,9 +1,12 @@
 import { notFound } from "next/navigation";
 import { ArtworkForm } from "@/components/admin/ArtworkForm";
+import { requireAdmin } from "@/lib/admin-auth";
 import { getArtworkById, listArtists, listMediums, listMovements } from "@/lib/data";
 import { updateArtwork } from "../../actions";
 
 export default async function EditArtworkPage({ params }: { params: { id: string } }) {
+  await requireAdmin();
+
   const [artwork, artists, movements, mediums] = await Promise.all([
     getArtworkById(params.id),
     listArtists(),

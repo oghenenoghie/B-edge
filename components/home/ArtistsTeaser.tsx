@@ -19,7 +19,7 @@ export function ArtistsTeaser({ artists }: { artists: ArtistFeature[] }) {
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <div>
               <p className="font-body text-label uppercase tracking-[0.18em] text-ink/50">
-                04 / The people behind the work
+                The people behind the work
               </p>
               <h2 className="mt-4 font-display text-display-lg font-medium leading-tight text-ink">
                 Meet the artists.
