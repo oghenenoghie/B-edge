@@ -4,7 +4,8 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { getMovementById } from "@/lib/data";
 import { updateMovement } from "../../actions";
 
-export default async function EditMovementPage({ params }: { params: { id: string } }) {
+export default async function EditMovementPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await requireAdmin();
 
   const movement = await getMovementById(params.id);
