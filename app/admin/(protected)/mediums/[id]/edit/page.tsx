@@ -4,7 +4,8 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { getMediumById } from "@/lib/data";
 import { updateMedium } from "../../actions";
 
-export default async function EditMediumPage({ params }: { params: { id: string } }) {
+export default async function EditMediumPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await requireAdmin();
 
   const medium = await getMediumById(params.id);
