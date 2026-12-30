@@ -4,7 +4,8 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { getArtistById } from "@/lib/data";
 import { updateArtist } from "../../actions";
 
-export default async function EditArtistPage({ params }: { params: { id: string } }) {
+export default async function EditArtistPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   await requireAdmin();
 
   const artist = await getArtistById(params.id);
