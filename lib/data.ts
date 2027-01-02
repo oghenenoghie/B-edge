@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { sql } from "@/lib/db";
+import type { PricePoint, PriceRange } from "@/lib/price-range";
 import type { Artist, Artwork, ArtworkImage, ArtworkStatus, Medium, Movement, SiteImage } from "@/types";
 
 /**
@@ -145,6 +146,8 @@ export type ArtworkFilters = {
   artist?: string;
   status?: ArtworkStatus;
   featured?: boolean;
+  /** Leaves out works priced on request. */
+  price?: PriceRange;
   sort?: "newest" | "price-asc" | "price-desc" | "artist";
 };
 
@@ -266,6 +269,20 @@ export async function listArtworks(filters: ArtworkFilters = {}): Promise<Artwor
     conditions.push(`a.featured = $${params.length}`);
   }
 
+  if (filters.price) {
+    const { currency, min, max } = filters.price;
+    params.push(currency);
+    conditions.push(`a.currency = $${params.length}`, "a.price is not null");
+    if (min !== undefined) {
+      params.push(min);
+      conditions.push(`a.price >= $${params.length}`);
+    }
+    if (max !== undefined) {
+      params.push(max);
+      conditions.push(`a.price <= $${params.length}`);
+    }
+  }
+
   const where = conditions.length ? `where ${conditions.join(" and ")}` : "";
   const orderBy = SORT_CLAUSES[filters.sort ?? "newest"];
 
@@ -282,6 +299,22 @@ export const getArtworkById = cache(async (id: string): Promise<Artwork | undefi
   const rows = (await sql.query(`${ARTWORK_SELECT} where a.id = $1`, [id])) as unknown as ArtworkRow[];
   return rows[0] ? toArtwork(rows[0]) : undefined;
 });
+
+export async function listArtworksByIds(ids: string[]): Promise<Artwork[]> {
+  const rows = (await sql.query(`${ARTWORK_SELECT} where a.id = any($1::uuid[])`, [ids])) as unknown as ArtworkRow[];
+  return rows.map(toArtwork);
+}
+
+/** Every fixed price in the catalogue, for the gallery's price filter. */
+export async function listPricePoints(): Promise<PricePoint[]> {
+  const rows = (await sql`
+    select a.currency, a.price, a.status, m.slug as movement
+    from artworks a
+    join movements m on m.id = a.movement_id
+    where a.price is not null
+  `) as unknown as (Omit<PricePoint, "price"> & { price: string })[];
+  return rows.map((row) => ({ ...row, price: Number(row.price) }));
+}
 
 // Enquiries ---------------------------------------------------------------
 

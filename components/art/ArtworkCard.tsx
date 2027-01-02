@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArtworkImage } from "@/components/art/ArtworkImage";
 import { Placard } from "@/components/art/Placard";
+import { SaveButton } from "@/components/art/SaveButton";
 import { StatusChip } from "@/components/art/StatusChip";
 import type { Artwork } from "@/types";
 
@@ -20,7 +21,10 @@ export function ArtworkCard({ artwork }: { artwork: Artwork }) {
         <Link href={"/artworks/" + artwork.slug} className="min-w-0 flex-1">
           <Placard artwork={artwork} />
         </Link>
-        <StatusChip status={artwork.status} className="shrink-0 pt-0.5" />
+        <div className="flex shrink-0 flex-col items-end">
+          <StatusChip status={artwork.status} className="pt-0.5" />
+          <SaveButton artworkId={artwork.id} title={artwork.title} className="-mr-3 mt-1" />
+        </div>
       </div>
     </article>
   );

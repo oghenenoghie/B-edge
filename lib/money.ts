@@ -25,6 +25,15 @@ export function formatPrice(minorUnits: number | null, currency: string): string
   }).format(major);
 }
 
+/** As formatPrice, without empty decimals: for round figures such as filter stops. */
+export function formatPriceShort(minorUnits: number, currency: string): string {
+  return new Intl.NumberFormat("en", {
+    style: "currency",
+    currency,
+    trailingZeroDisplay: "stripIfInteger",
+  } as Intl.NumberFormatOptions).format(minorUnits / 10 ** exponentFor(currency));
+}
+
 /** Parse a major-unit decimal string (e.g. "850000.00") into integer minor units. */
 export function parseToMinorUnits(major: string, currency: string): number {
   const exponent = exponentFor(currency);

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { SENT_PAUSE_MS, SubmitButton } from "@/components/ui/submit-button";
 import type { Medium, Movement } from "@/types";
 
-type Status = "idle" | "submitting" | "success" | "error";
+type Status = "idle" | "submitting" | "sent" | "success" | "error";
 const inputClass = "mt-2 w-full border border-ink/15 bg-white px-3 py-3 font-body text-sm text-ink placeholder:text-ink/35 focus:border-gilt focus:outline-none focus:ring-1 focus:ring-gilt";
 const labelClass = "font-body text-[0.65rem] uppercase tracking-[0.16em] text-ink/55";
 
@@ -15,8 +16,7 @@ export function SellForm({ movements, mediums }: { movements: Movement[]; medium
     event.preventDefault();
     setStatus("submitting");
     setErrorMessage(null);
-    const form = event.currentTarget;
-    const data = new FormData(form);
+    const data = new FormData(event.currentTarget);
 
     try {
       const response = await fetch("/api/sell-submit", {
@@ -34,8 +34,8 @@ export function SellForm({ movements, mediums }: { movements: Movement[]; medium
         }),
       });
       if (response.ok) {
-        setStatus("success");
-        form.reset();
+        setStatus("sent");
+        setTimeout(() => setStatus("success"), SENT_PAUSE_MS);
       } else {
         const body = await response.json().catch(() => null);
         setErrorMessage(body?.error ?? "Something went wrong. Please try again.");
@@ -119,9 +119,7 @@ export function SellForm({ movements, mediums }: { movements: Movement[]; medium
       </div>
 
       {status === "error" && <p role="alert" className="font-body text-sm text-red-700">{errorMessage}</p>}
-      <button type="submit" disabled={status === "submitting"} className="inline-flex min-h-12 w-fit items-center bg-ink px-6 py-3 font-body text-[0.68rem] uppercase tracking-[0.16em] text-gesso transition-colors hover:bg-gilt hover:text-ink disabled:opacity-50">
-        {status === "submitting" ? "Sending…" : "Submit for consideration"}
-      </button>
+      <SubmitButton state={status === "submitting" ? "sending" : status === "sent" ? "sent" : "idle"}>Submit for consideration</SubmitButton>
     </form>
   );
 }
