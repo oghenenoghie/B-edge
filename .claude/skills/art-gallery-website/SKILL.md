@@ -293,6 +293,7 @@ export function FeaturedCanvas({ work }: { work: Artwork }) {
 /artists  /artists/[slug]      Artist index + profile (statement, works)
 /exhibitions/[slug]            Scroll-driven curated exhibition
 /archive                       Past & sold works (permanent record)
+/saved                         Works the visitor saved with the heart (browser storage, no account)
 /sell                          Submit artwork to sell (reuses media pipeline)
 /blog  /blog/[slug]            Journal
 /about  /contact

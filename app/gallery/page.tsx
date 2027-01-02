@@ -7,7 +7,9 @@ import { SortSelect } from "@/components/art/SortSelect";
 import { EmptyState } from "@/components/common/EmptyState";
 import { PageIntro } from "@/components/common/PageIntro";
 import { StaggerGroup, StaggerItem } from "@/components/motion/Stagger";
-import { listArtworks, listMovementsWithCounts, type ArtworkFilters } from "@/lib/data";
+import { listArtworks, listMovementsWithCounts, listPricePoints, type ArtworkFilters } from "@/lib/data";
+import { formatPriceShort } from "@/lib/money";
+import { parsePriceRange, type PriceRange } from "@/lib/price-range";
 
 export const dynamic = "force-dynamic";
 
@@ -16,23 +18,36 @@ export const metadata: Metadata = {
   description: "Browse original paintings, sculpture and bronze — filter by movement and availability.",
 };
 
-export default async function GalleryPage(
-  props: {
-    searchParams: Promise<{ movement?: string; status?: ArtworkFilters["status"]; sort?: ArtworkFilters["sort"] }>;
-  }
-) {
+function describeRange({ currency, min, max }: PriceRange): string {
+  const money = (amount: number) => formatPriceShort(amount, currency);
+  if (min !== undefined && max !== undefined) return money(min) + " – " + money(max);
+  return min !== undefined ? "From " + money(min) : "Up to " + money(max ?? 0);
+}
+
+type GalleryProps = {
+  searchParams: Promise<{ movement?: string; status?: ArtworkFilters["status"]; sort?: ArtworkFilters["sort"]; currency?: string; min?: string; max?: string }>;
+};
+
+/**
+ * No loading.tsx beside this page, on purpose: with one, Next (15.5) fetched a
+ * changed filter but often never applied it, so clicks on the filters were lost.
+ */
+export default async function GalleryPage(props: GalleryProps) {
   const searchParams = await props.searchParams;
-  const [artworks, movements] = await Promise.all([
+  const price = parsePriceRange(searchParams);
+  const [artworks, movements, pricePoints] = await Promise.all([
     listArtworks({
       movement: searchParams.movement,
       status: searchParams.status,
       sort: searchParams.sort,
+      price,
     }),
     listMovementsWithCounts(),
+    listPricePoints(),
   ]);
 
   const movementName = movements.find((movement) => movement.slug === searchParams.movement)?.name;
-  const hasFilters = Boolean(searchParams.movement || searchParams.status);
+  const hasFilters = Boolean(searchParams.movement || searchParams.status || price);
 
   return (
     <main className="min-h-screen bg-gesso text-ink">
@@ -55,7 +70,7 @@ export default async function GalleryPage(
               {hasFilters && <Link href="/gallery" className="font-body text-xs text-ink/60 underline decoration-ink/25 underline-offset-4 hover:text-ink">Clear all</Link>}
             </div>
             <Suspense fallback={null}>
-              <FacetRail movements={movements.filter((movement) => movement.artworkCount > 0)} />
+              <FacetRail movements={movements.filter((movement) => movement.artworkCount > 0)} pricePoints={pricePoints} />
             </Suspense>
           </aside>
 
@@ -63,7 +78,7 @@ export default async function GalleryPage(
             <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-ink/15 pb-4">
               <div>
                 <p className="font-display text-2xl italic text-ink">{artworks.length} {artworks.length === 1 ? "work" : "works"}</p>
-                {hasFilters && <p className="mt-1 font-body text-xs text-ink/50">{[movementName, searchParams.status && searchParams.status.charAt(0).toUpperCase() + searchParams.status.slice(1)].filter(Boolean).join(" · ")}</p>}
+                {hasFilters && <p className="mt-1 font-body text-xs text-ink/50">{[movementName, searchParams.status && searchParams.status.charAt(0).toUpperCase() + searchParams.status.slice(1), price && describeRange(price)].filter(Boolean).join(" · ")}</p>}
               </div>
               <Suspense fallback={null}>
                 <SortSelect />
@@ -75,7 +90,7 @@ export default async function GalleryPage(
                 heading="No works match this selection"
                 action={<Link href="/gallery" className="mt-2 inline-flex min-h-11 items-center bg-ink px-5 font-body text-label uppercase tracking-[0.15em] text-gesso hover:bg-gilt hover:text-ink">Clear filters</Link>}
               >
-                Try another movement or availability, or clear the filters to return to the full collection.
+                Try another movement, availability or price, or clear the filters to return to the full collection.
               </EmptyState>
             ) : (
               <StaggerGroup className="grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">

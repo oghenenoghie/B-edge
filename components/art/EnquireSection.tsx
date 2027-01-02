@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { SENT_PAUSE_MS, SubmitButton } from "@/components/ui/submit-button";
 import { formatPrice, parseToMinorUnits } from "@/lib/money";
 import type { ArtworkStatus } from "@/types";
 
-type Status = "idle" | "open" | "submitting" | "success" | "error";
+type Status = "idle" | "open" | "submitting" | "sent" | "success" | "error";
 
 const inputClass = "mt-2 w-full border border-ink/15 bg-white px-3 py-3 font-body text-sm text-ink placeholder:text-ink/35 focus:border-gilt focus:outline-none focus:ring-1 focus:ring-gilt";
 const labelClass = "font-body text-[0.65rem] uppercase tracking-[0.16em] text-ink/55";
@@ -47,8 +49,10 @@ export function EnquireSection({
         }),
       });
 
-      if (response.ok) setFormStatus("success");
-      else {
+      if (response.ok) {
+        setFormStatus("sent");
+        setTimeout(() => setFormStatus("success"), SENT_PAUSE_MS);
+      } else {
         const body = await response.json().catch(() => null);
         setErrorMessage(body?.error ?? "Something went wrong. Please try again.");
         setFormStatus("error");
@@ -64,18 +68,18 @@ export function EnquireSection({
       <div className="flex flex-wrap items-center gap-5">
         <p className="font-display text-2xl italic tabular-nums text-ink">{formatPrice(price, currency)}</p>
         {formStatus === "idle" && (
-          <button
+          <Button
             type="button"
+            variant="solid"
             disabled={!canTransact}
             onClick={() => setFormStatus("open")}
-            className="inline-flex min-h-12 items-center bg-ink px-6 py-3 font-body text-[0.68rem] uppercase tracking-[0.16em] text-gesso transition-colors hover:bg-gilt hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
           >
             {canTransact ? (isPoa ? "Enquire about this work" : "Buy or enquire") : "Unavailable"}
-          </button>
+          </Button>
         )}
       </div>
 
-      {(formStatus === "open" || formStatus === "submitting" || formStatus === "error") && (
+      {(formStatus === "open" || formStatus === "submitting" || formStatus === "sent" || formStatus === "error") && (
         <form onSubmit={handleSubmit} className="mt-7 grid max-w-lg gap-5">
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
@@ -98,9 +102,7 @@ export function EnquireSection({
             <textarea id="message" name="message" rows={4} className={inputClass} />
           </div>
           {formStatus === "error" && <p role="alert" className="font-body text-sm text-red-700">{errorMessage}</p>}
-          <button type="submit" disabled={formStatus === "submitting"} className="inline-flex min-h-12 w-fit items-center bg-ink px-6 py-3 font-body text-[0.68rem] uppercase tracking-[0.16em] text-gesso hover:bg-gilt hover:text-ink disabled:opacity-50">
-            {formStatus === "submitting" ? "Sending…" : "Send enquiry"}
-          </button>
+          <SubmitButton state={formStatus === "submitting" ? "sending" : formStatus === "sent" ? "sent" : "idle"}>Send enquiry</SubmitButton>
         </form>
       )}
 

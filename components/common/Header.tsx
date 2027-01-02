@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { SavedLink } from "@/components/common/SavedLink";
 import { Logo } from "@/components/common/Logo";
 
 const NAV = [
@@ -60,6 +61,13 @@ export function Header() {
     </Link>
   );
 
+  const savedLink = (
+    <SavedLink
+      active={isActive("/saved") ?? false}
+      className={overHero ? "text-gesso/85 hover:text-gesso" : isActive("/saved") ? "text-ink" : "text-ink/60 hover:text-ink"}
+    />
+  );
+
   const navItem = (item: (typeof NAV)[number]) => {
     const active = isActive(item.href);
     return (
@@ -100,31 +108,34 @@ export function Header() {
         <nav aria-label="Main navigation" className="hidden grid-cols-[1fr_auto_1fr] items-center gap-8 lg:grid">
           <ul className="flex items-center gap-7 justify-self-start xl:gap-10">{LEFT_NAV.map(navItem)}</ul>
           {brand}
-          <ul className="flex items-center gap-7 justify-self-end xl:gap-10">{RIGHT_NAV.map(navItem)}</ul>
+          <ul className="flex items-center gap-7 justify-self-end xl:gap-10">{RIGHT_NAV.map(navItem)}<li className="-ml-3 xl:-ml-5">{savedLink}</li></ul>
         </nav>
 
         {/* Narrower screens: logo on the left, menu button on the right. */}
         <div className="flex items-center justify-between lg:hidden">
           {brand}
-          <button
-            type="button"
-            onClick={() => setOpen((value) => !value)}
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            aria-label={open ? "Close menu" : "Open menu"}
-            className={cn(
-              "flex h-11 w-11 items-center justify-center border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt focus-visible:ring-offset-2",
-              overHero
-                ? "border-gesso/40 text-gesso focus-visible:ring-offset-ink"
-                : "border-ink/20 text-ink focus-visible:ring-offset-gesso",
-            )}
-          >
-            <span className="relative block h-3 w-4" aria-hidden>
-              <span className={cn("absolute left-0 top-0 h-px w-4 bg-current transition-transform", open && "translate-y-[6px] rotate-45")} />
-              <span className={cn("absolute left-0 top-1.5 h-px w-4 bg-current transition-opacity", open && "opacity-0")} />
-              <span className={cn("absolute left-0 top-3 h-px w-4 bg-current transition-transform", open && "-translate-y-[6px] -rotate-45")} />
-            </span>
-          </button>
+          <div className="flex items-center gap-2">
+            {savedLink}
+            <button
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
+              aria-controls="mobile-nav"
+              aria-label={open ? "Close menu" : "Open menu"}
+              className={cn(
+                "flex h-11 w-11 items-center justify-center border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gilt focus-visible:ring-offset-2",
+                overHero
+                  ? "border-gesso/40 text-gesso focus-visible:ring-offset-ink"
+                  : "border-ink/20 text-ink focus-visible:ring-offset-gesso",
+              )}
+            >
+              <span className="relative block h-3 w-4" aria-hidden>
+                <span className={cn("absolute left-0 top-0 h-px w-4 bg-current transition-transform", open && "translate-y-[6px] rotate-45")} />
+                <span className={cn("absolute left-0 top-1.5 h-px w-4 bg-current transition-opacity", open && "opacity-0")} />
+                <span className={cn("absolute left-0 top-3 h-px w-4 bg-current transition-transform", open && "-translate-y-[6px] -rotate-45")} />
+              </span>
+            </button>
+          </div>
         </div>
       </div>
 

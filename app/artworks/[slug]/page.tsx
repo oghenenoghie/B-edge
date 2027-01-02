@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArtworkImage } from "@/components/art/ArtworkImage";
 import { ArtworkCard } from "@/components/art/ArtworkCard";
+import { SaveButton } from "@/components/art/SaveButton";
 import { StatusChip } from "@/components/art/StatusChip";
 import { EnquireSection } from "@/components/art/EnquireSection";
 import { Reveal } from "@/components/motion/Reveal";
@@ -65,6 +66,7 @@ export default async function ArtworkDetailPage(props: { params: Promise<{ slug:
               <Link href={"/movements/" + artwork.movement.slug} className="font-body text-[0.65rem] uppercase tracking-[0.17em] text-ink/50 underline decoration-ink/20 underline-offset-4 hover:decoration-gilt">{artwork.movement.name}</Link>
               <span aria-hidden className="text-gilt">/</span>
               <StatusChip status={artwork.status} />
+              <SaveButton artworkId={artwork.id} title={artwork.title} showLabel className="ml-auto" />
             </div>
 
             <h1 className="mt-5 font-display text-[clamp(2.7rem,5vw,4.8rem)] font-medium leading-[1.02] tracking-[-0.035em] text-ink">{artwork.title}</h1>
